@@ -1,0 +1,50 @@
+-- /pm commands
+
+local _, ns = ...
+
+local function PrintList()
+    local n = 0
+    for _, kind in ipairs(ns.KIND_ORDER) do
+        for _, key in ipairs(ns.GetSortedKeys(kind)) do
+            ns.Print(key .. ": " .. ns.STYLES[kind].label)
+            n = n + 1
+        end
+    end
+    if n == 0 then ns.Print("list is empty") end
+end
+
+local function PrintHelp()
+    ns.Print("/pm  - show lists")
+    ns.Print("/pm a | f | remove  - mark / unmark your target")
+    ns.Print("/pm list  - print all marks | /pm config  - settings")
+    ns.Print("/pm export | /pm import  - share lists as text")
+end
+
+-- short aliases for kinds: first letter and full name
+local function KindFromArg(arg)
+    for _, kind in ipairs(ns.KIND_ORDER) do
+        if arg == kind or arg == kind:sub(1, 1) then return kind end
+    end
+end
+
+SLASH_PLAYERMARKS1 = "/pm"
+SLASH_PLAYERMARKS2 = "/playermarks"
+SlashCmdList.PLAYERMARKS = function(msg)
+    if not ns.db then return end
+    local arg = (msg or ""):lower():match("^%s*(%S*)")
+
+    if arg == "" or arg == "show" then ns.ToggleListWindow() return end
+    if arg == "list" then PrintList() return end
+    if arg == "config" or arg == "options" then ns.OpenSettings() return end
+    if arg == "help" then PrintHelp() return end
+    if arg == "debug" then ns.DebugUnit("target") return end
+    if arg == "export" then ns.OpenExport() return end
+    if arg == "import" then ns.OpenImport() return end
+
+    local kind = KindFromArg(arg)
+    if not kind and arg ~= "remove" then PrintHelp() return end
+
+    local key = ns.KeyForUnit("target")
+    if not key then ns.Print("target a player first (name unavailable right now?)") return end
+    ns.SetMark(key, kind)
+end

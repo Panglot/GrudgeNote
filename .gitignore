@@ -1,0 +1,2 @@
+# release zips are built to the Desktop, but never commit one if it lands here
+*.zip

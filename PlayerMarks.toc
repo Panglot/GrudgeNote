@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: PlayerMarks
+## Notes: Mark players Aggressive or Friendly. Marked players stand out on nameplates and the target frame. Share lists with friends.
+## Author: Dobromir
+## Version: 0.4.0
+## SavedVariables: PlayerMarksDB
+## IconTexture: Interface\TargetingFrame\UI-RaidTargetingIcon_8
+## AddonCompartmentFunc: PlayerMarks_OnAddonCompartmentClick
+
+Core.lua
+Widgets.lua
+Visuals.lua
+Nameplates.lua
+UnitFrames.lua
+Menu.lua
+Share.lua
+ShareDialog.lua
+ListWindow.lua
+MinimapButton.lua
+Options.lua
+Debug.lua
+Slash.lua
