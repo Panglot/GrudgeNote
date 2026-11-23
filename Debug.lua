@@ -1,4 +1,4 @@
--- /pm debug: prints what the addon can see about a unit and its nameplate.
+-- /dn debug: prints what the addon can see about a unit and its nameplate.
 -- Secret (hidden by the game) values print as <secret> instead of erroring.
 
 local _, ns = ...

@@ -134,7 +134,7 @@ end
 
 local function CreateWindow()
     local kinds = #ns.KIND_ORDER
-    local f = CreateFrame("Frame", "PlayerMarksListFrame", UIParent, "BasicFrameTemplateWithInset")
+    local f = CreateFrame("Frame", "DeathNoteListFrame", UIParent, "BasicFrameTemplateWithInset")
     f:SetSize(PAD * 2 + kinds * COL_W + (kinds - 1) * COL_GAP, HEIGHT)
     f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG")
@@ -150,7 +150,7 @@ local function CreateWindow()
 
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     title:SetPoint("TOP", 0, -5)
-    title:SetText("PlayerMarks")
+    title:SetText("Death Note")
 
     f.columns = {}
     for i, kind in ipairs(ns.KIND_ORDER) do

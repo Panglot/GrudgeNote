@@ -1,4 +1,4 @@
-# Builds PlayerMarks-<version>.zip on the Desktop, ready for CurseForge.
+# Builds DeathNote-<version>.zip on the Desktop, ready for CurseForge.
 #
 # Only the .toc and the files the .toc loads go into the zip, so .git, this script,
 # CHANGELOG.md and anything else in the folder can never end up in a release.
@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
-$addon = 'PlayerMarks'
+$addon = 'DeathNote'
 $toc = "$addon.toc"
 $tocLines = Get-Content $toc
 
@@ -29,7 +29,7 @@ $tag = "v$version"
 $tagExists = git tag --list $tag
 if ($tagExists) { Write-Warning "Tag $tag already exists: did you forget to bump '## Version' in $toc?" }
 
-# Build the zip with forward-slash paths inside a top-level PlayerMarks/ folder
+# Build the zip with forward-slash paths inside a top-level DeathNote/ folder
 $dest = Join-Path ([Environment]::GetFolderPath('Desktop')) "$addon-$version.zip"
 if (Test-Path $dest) { Remove-Item $dest }
 $zip = [System.IO.Compression.ZipFile]::Open($dest, 'Create')

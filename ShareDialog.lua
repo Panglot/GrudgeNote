@@ -24,7 +24,7 @@ local function Merge()
     dialog:Hide()
 end
 
-StaticPopupDialogs.PLAYERMARKS_REPLACE = {
+StaticPopupDialogs.DEATHNOTE_REPLACE = {
     text = "Replace ALL your marks with the %s imported players?\nYour current lists will be cleared.",
     button1 = YES,
     button2 = NO,
@@ -40,7 +40,7 @@ StaticPopupDialogs.PLAYERMARKS_REPLACE = {
 }
 
 local function Replace()
-    StaticPopup_Show("PLAYERMARKS_REPLACE", #dialog.parsed)
+    StaticPopup_Show("DEATHNOTE_REPLACE", #dialog.parsed)
 end
 
 local function ParseInput()
@@ -64,7 +64,7 @@ end
 -- Window
 ---------------------------------------------------------------------------
 local function CreateDialog()
-    local f = CreateFrame("Frame", "PlayerMarksShareFrame", UIParent, "BasicFrameTemplateWithInset")
+    local f = CreateFrame("Frame", "DeathNoteShareFrame", UIParent, "BasicFrameTemplateWithInset")
     f:SetSize(WIDTH, HEIGHT)
     f:SetPoint("CENTER", 0, 40)
     f:SetFrameStrata("DIALOG")
@@ -146,7 +146,7 @@ local function CreateDialog()
     end)
     f.replace:SetScript("OnLeave", GameTooltip_Hide)
 
-    f:SetScript("OnHide", function() StaticPopup_Hide("PLAYERMARKS_REPLACE") end)
+    f:SetScript("OnHide", function() StaticPopup_Hide("DEATHNOTE_REPLACE") end)
     return f
 end
 
@@ -160,15 +160,15 @@ local function Open(mode)
     dialog.replace:SetShown(importing)
 
     if importing then
-        dialog.title:SetText("PlayerMarks - Import")
-        dialog.info:SetText("Paste a PlayerMarks string below (Ctrl+V).")
+        dialog.title:SetText("Death Note - Import")
+        dialog.info:SetText("Paste a Death Note string below (Ctrl+V).")
         dialog.edit:SetText("")
         ParseInput()
         SetStatus("")
     else
         dialog.exportText = Share.Export()
         local total = ns.CountMarks()
-        dialog.title:SetText("PlayerMarks - Export")
+        dialog.title:SetText("Death Note - Export")
         dialog.info:SetText("Copy the text below (Ctrl+C) and send it to your friends or guild.")
         dialog.edit:SetText(dialog.exportText)
         SetStatus(("%d player%s exported"):format(total, total == 1 and "" or "s"))

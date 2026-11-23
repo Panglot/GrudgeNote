@@ -4,7 +4,9 @@ Paste the section for a release into the CurseForge changelog field when uploadi
 
 ## Unreleased
 
-- New mark: Toxic, one step worse than Aggressive (crimson name, purple glow, skull icon). /pm t marks your target.
+- Renamed from PlayerMarks to Death Note. The slash command is now /dn (or /deathnote).
+- Moving your lists from PlayerMarks: before updating, type /pm export in the old addon and copy the text. Then install Death Note, delete the old PlayerMarks folder, type /dn import and paste. Old PlayerMarks strings import fine.
+- New mark: Toxic, one step worse than Aggressive (crimson name, purple glow, skull icon). /dn t marks your target.
 - New colors: Aggressive is now orange-red with a cross icon, Friendly a pale green.
 - Lists, menus and exports are ordered Toxic, Aggressive, Friendly.
 

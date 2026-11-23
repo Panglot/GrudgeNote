@@ -21,7 +21,7 @@ local function BuildEntries(root, ctx, isPlayerMenu)
     if not key then return end
 
     root:CreateDivider()
-    if root.CreateTitle then root:CreateTitle("PlayerMarks") end
+    if root.CreateTitle then root:CreateTitle("Death Note") end
 
     local current = ns.GetMark(key)
     for _, kind in ipairs(ns.KIND_ORDER) do

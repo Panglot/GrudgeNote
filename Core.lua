@@ -1,4 +1,4 @@
--- PlayerMarks core: saved data, player keys, settings and a tiny event bus.
+-- Death Note core: saved data, player keys, settings and a tiny event bus.
 -- Every other module talks to the data only through the ns.* functions below.
 
 local ADDON, ns = ...
@@ -101,7 +101,7 @@ ns.DEFAULTS = {
 -- Output
 ---------------------------------------------------------------------------
 function ns.Print(msg)
-    print("|cffffd100PlayerMarks:|r " .. msg)
+    print("|cffffd100Death Note:|r " .. msg)
 end
 
 ---------------------------------------------------------------------------
@@ -367,11 +367,11 @@ end
 
 ns.OnGameEvent("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
-    PlayerMarksDB = PlayerMarksDB or {}
-    ApplyDefaults(PlayerMarksDB, ns.DEFAULTS)
-    MigrateAndClean(PlayerMarksDB.marks)
-    PlayerMarksDB.version = 2
-    ns.db = PlayerMarksDB
+    DeathNoteDB = DeathNoteDB or {}
+    ApplyDefaults(DeathNoteDB, ns.DEFAULTS)
+    MigrateAndClean(DeathNoteDB.marks)
+    DeathNoteDB.version = 2
+    ns.db = DeathNoteDB
     RebuildIndex()
     ns.Fire("READY")
 end)
