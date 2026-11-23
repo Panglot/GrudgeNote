@@ -10,6 +10,7 @@ Paste the section for a release into the CurseForge changelog field when uploadi
 - New mark: Toxic, one step worse than Aggressive (crimson name, purple glow, skull icon). /gn t marks your target.
 - New colors: Aggressive is now orange-red with a cross icon, Friendly a pale green.
 - Lists, menus and exports are ordered Toxic, Aggressive, Friendly.
+- New icon: a black notebook with a red "G", shown in the addon list, the addon compartment and on the minimap button.
 
 ## 0.4.0 - first release
 

@@ -3,7 +3,7 @@
 
 local _, ns = ...
 
-local ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
+local ICON = "Interface\\AddOns\\GrudgeNote\\Media\\icon"
 local button
 
 local function HandleClick(mouseButton)
