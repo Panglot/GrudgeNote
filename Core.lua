@@ -78,9 +78,13 @@ local TOMBSTONE_TTL = 180 * 24 * 3600
 local Now = GetServerTime or time
 
 ns.DEFAULTS = {
-    -- ["Name-Realm"] = { kind = "aggressive", at = <unix time>, by = "Marker-Realm" }
-    -- kind == nil means removed (tombstone)
+    -- ["Name-Realm"] = { kind = "aggressive", at = <unix time>, by = "Marker-Realm", rev = 7 }
+    -- kind == nil means removed (tombstone). rev: list revision of the entry's last change.
     marks = {},
+    -- Sync bookkeeping for the personal list (see docs/sync-plan.md).
+    -- owner: random id of this install, so all characters on the account count as one peer.
+    -- rev: raised by 1 on every change. prunedUpTo: highest rev of an expired tombstone.
+    sync = { rev = 0, prunedUpTo = 0 },
     settings = {
         glowIntensity = 0.85, -- 0..1
         glowSize      = 1.3,  -- multiplier
@@ -232,10 +236,15 @@ local function FindKey(key)
     return lowerIndex[key:lower()]
 end
 
--- Stores an entry under `key`, dropping a differently-cased duplicate
+-- The only place that writes the personal list. Stores an entry under `key`, drops a
+-- differently-cased duplicate, and gives the entry the next revision, so sync can send
+-- peers just the changes since their copy.
 local function Store(key, entry)
     local existing = FindKey(key)
     if existing and existing ~= key then ns.db.marks[existing] = nil end
+    local sync = ns.db.sync
+    sync.rev = sync.rev + 1
+    entry.rev = sync.rev
     ns.db.marks[key] = entry
 end
 
@@ -305,17 +314,47 @@ function ns.MergeEntries(list)
 end
 
 -- Replace all current marks with `list`. Removed players become tombstones.
+-- Players that keep the same mark are left untouched (no new revision to sync).
 function ns.ReplaceEntries(list)
     local now, me = Now(), ns.PlayerKey()
+    local incoming = {}
+    for _, e in ipairs(list) do incoming[e.key:lower()] = e.kind end
     for key, entry in pairs(ns.db.marks) do
-        if entry.kind then ns.db.marks[key] = { at = now, by = me } end
+        if entry.kind and not incoming[key:lower()] then Store(key, { at = now, by = me }) end
     end
     RebuildIndex()
     for _, e in ipairs(list) do
-        Store(e.key, { kind = e.kind, at = now, by = e.by or me })
+        if ns.GetMark(e.key) ~= e.kind then
+            Store(e.key, { kind = e.kind, at = now, by = e.by or me })
+        end
     end
     RebuildIndex()
     ns.Fire("MARKS_CHANGED")
+end
+
+---------------------------------------------------------------------------
+-- Sync bookkeeping (read-only views of the personal list for Sync.lua)
+---------------------------------------------------------------------------
+function ns.GetOwnerId() return ns.db.sync.owner end
+function ns.GetRevision() return ns.db.sync.rev end
+
+-- Changes after revision `since`, oldest first, as { key, kind, rev } (kind nil = removed).
+-- Returns every current mark and full = true instead when "changes since" can't be
+-- trusted: the peer has nothing yet (since <= 0), a removal it never saw has already
+-- expired (since < prunedUpTo), or its copy is ahead of us (saved data was reset).
+-- With full = true the peer replaces its copy.
+function ns.ChangesSince(since)
+    local sync = ns.db.sync
+    since = tonumber(since) or 0
+    local full = since <= 0 or since < sync.prunedUpTo or since > sync.rev
+    local list = {}
+    for key, e in pairs(ns.db.marks) do
+        if (full and e.kind) or (not full and e.rev > since) then
+            list[#list + 1] = { key = key, kind = e.kind, rev = e.rev }
+        end
+    end
+    table.sort(list, function(a, b) return a.rev < b.rev end)
+    return list, full
 end
 
 ---------------------------------------------------------------------------
@@ -349,9 +388,19 @@ local function ApplyDefaults(dst, src)
     end
 end
 
--- v1 stored marks as ["Name-Realm"] = "kind"; v2 stores entry tables
-local function MigrateAndClean(marks)
-    local now = Now()
+local function NewOwnerId()
+    return ("%04x%04x"):format(math.random(0, 0xffff), math.random(0, 0xffff))
+end
+
+-- v1 stored marks as ["Name-Realm"] = "kind"; v2 stores entry tables; v3 adds `rev`.
+-- Also drops unknown kinds and expired tombstones, remembering the highest dropped rev.
+local function MigrateAndClean(db)
+    local marks, sync, now = db.marks, db.sync, Now()
+    if type(sync.owner) ~= "string" or not sync.owner:match("^%x%x%x%x%x%x%x%x$") then
+        sync.owner = NewOwnerId()
+    end
+    local unversionedRev = sync.rev + 1 -- shared by all entries saved before revisions existed
+    local hadUnversioned = false
     for key, entry in pairs(marks) do
         if type(entry) == "string" then
             entry = { kind = entry, at = now }
@@ -360,17 +409,24 @@ local function MigrateAndClean(marks)
         if type(entry) ~= "table"
             or (entry.kind and not ns.STYLES[entry.kind])
             or (not entry.kind and now - (entry.at or 0) > TOMBSTONE_TTL) then
+            if type(entry) == "table" and type(entry.rev) == "number" then
+                sync.prunedUpTo = math.max(sync.prunedUpTo, entry.rev)
+            end
             marks[key] = nil
+        elseif type(entry.rev) ~= "number" then
+            entry.rev = unversionedRev
+            hadUnversioned = true
         end
     end
+    if hadUnversioned then sync.rev = unversionedRev end
 end
 
 ns.OnGameEvent("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
     GrudgeNoteDB = GrudgeNoteDB or {}
     ApplyDefaults(GrudgeNoteDB, ns.DEFAULTS)
-    MigrateAndClean(GrudgeNoteDB.marks)
-    GrudgeNoteDB.version = 2
+    MigrateAndClean(GrudgeNoteDB)
+    GrudgeNoteDB.version = 3
     ns.db = GrudgeNoteDB
     RebuildIndex()
     ns.Fire("READY")

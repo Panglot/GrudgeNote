@@ -2,6 +2,11 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## Unreleased
+
+- Groundwork for syncing lists with guild and friends (coming in a later version). Saved marks now carry revision numbers. Nothing changes in game.
+- Import with Replace no longer resets the date of players whose mark stays the same.
+
 ## 0.5.0
 
 - Renamed from PlayerMarks to Grudge Note. The slash command is now /gn (or /grudge).
