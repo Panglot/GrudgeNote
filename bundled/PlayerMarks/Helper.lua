@@ -1,0 +1,3 @@
+-- Intentionally empty. WoW only loads a saved variable for the addon folder that
+-- declared it, so this folder keeps the old name "PlayerMarks" to load PlayerMarksDB.
+-- Death Note (## OptionalDeps: PlayerMarks) loads after it and imports the data once.

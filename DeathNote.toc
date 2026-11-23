@@ -2,12 +2,14 @@
 ## Title: Death Note
 ## Notes: Mark players Toxic, Aggressive or Friendly. Marked players stand out on nameplates and the target frame. Share lists with friends.
 ## Author: Dobromir
-## Version: 0.4.0
+## Version: 0.5.0
 ## SavedVariables: DeathNoteDB
+## OptionalDeps: PlayerMarks
 ## IconTexture: Interface\TargetingFrame\UI-RaidTargetingIcon_8
 ## AddonCompartmentFunc: DeathNote_OnAddonCompartmentClick
 
 Core.lua
+Migration.lua
 Widgets.lua
 Visuals.lua
 Nameplates.lua
