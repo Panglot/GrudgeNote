@@ -1,4 +1,4 @@
--- Options panel (Esc > Options > AddOns > Death Note). Changes apply live.
+-- Options panel (Esc > Options > AddOns > Grudge Note). Changes apply live.
 -- The layout is data driven: add an item to SECTIONS to get a new control.
 
 local ADDON, ns = ...
@@ -45,7 +45,7 @@ local SECTIONS = {
         title = "General",
         items = {
             { type = "checkbox", key = "showMinimap", label = "Show minimap button",
-              tooltip = "You can always open the lists with /dn or from the addon compartment." },
+              tooltip = "You can always open the lists with /gn or from the addon compartment." },
         },
     },
 }
@@ -57,8 +57,8 @@ local DESCRIPTION = table.concat({
     "|cffffd100How to mark|r",
     "  - Right-click a player (target, party, raid, friends list, chat name) and pick a mark.",
     "  - Or open the lists from the minimap button and type a name (Name or Name-Realm).",
-    "  - Slash: /dn (lists), " .. ns.FormatKinds(function(_, k) return "/dn " .. k:sub(1, 1) end, ", ")
-        .. ", /dn remove (current target), /dn list, /dn config",
+    "  - Slash: /gn (lists), " .. ns.FormatKinds(function(_, k) return "/gn " .. k:sub(1, 1) end, ", ")
+        .. ", /gn remove (current target), /gn list, /gn config",
     "",
     "|cffffd100Sharing|r",
     "  - Export in the list window gives a text string; send it to friends or your guild.",
@@ -72,7 +72,7 @@ local COL_W, SLIDER_H, CHECK_H = 320, 58, 30
 local CONTENT_W = 640
 
 local panel = CreateFrame("Frame")
-panel.name = "Death Note"
+panel.name = "Grudge Note"
 local widgets = {}
 
 local function GetVersion()
@@ -126,7 +126,7 @@ local function Build()
 
     local title = content:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -12)
-    title:SetText("Death Note |cff808080v" .. GetVersion() .. "|r")
+    title:SetText("Grudge Note |cff808080v" .. GetVersion() .. "|r")
 
     local desc = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)

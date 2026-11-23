@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: PlayerMarks (Death Note migration)
-## Notes: Helper for Death Note: loads your old PlayerMarks lists so Death Note can import them. Safe to delete once Death Note says your marks were imported.
+## Title: PlayerMarks (Grudge Note migration)
+## Notes: Helper for Grudge Note: loads your old PlayerMarks lists so Grudge Note can import them. Safe to delete once Grudge Note says your marks were imported.
 ## Author: Dobromir
 ## Version: 1.0
 ## SavedVariables: PlayerMarksDB

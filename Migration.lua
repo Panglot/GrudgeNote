@@ -1,8 +1,8 @@
 -- One-time import from PlayerMarks, this addon's name before 0.5.0.
 --
 -- Release zips ship a tiny "PlayerMarks" helper addon (bundled/PlayerMarks) that only
--- loads the old saved variable PlayerMarksDB. Death Note lists it in ## OptionalDeps,
--- so that data is already loaded when Death Note starts. An old full PlayerMarks
+-- loads the old saved variable PlayerMarksDB. Grudge Note lists it in ## OptionalDeps,
+-- so that data is already loaded when Grudge Note starts. An old full PlayerMarks
 -- install works the same way. Each source is imported once per account.
 --
 -- To migrate from another source later, add an entry to SOURCES.
@@ -33,7 +33,7 @@ local function ToEntries(marks)
     return list
 end
 
--- Settings only come over into a fresh Death Note, never over the player's own choices
+-- Settings only come over into a fresh Grudge Note, never over the player's own choices
 local function CopySettings(old)
     if type(old.settings) == "table" then
         for key, default in pairs(ns.DEFAULTS.settings) do

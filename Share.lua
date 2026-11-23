@@ -1,6 +1,6 @@
 -- Share strings: plain, human-readable text so people can see what they import.
 --
---   DeathNote:1;a,Fenn-Silvermoon,1763800000,Dobromir-Silvermoon;f,Mira-Silvermoon,1763801234,
+--   GrudgeNote:1;a,Fenn-Silvermoon,1763800000,Dobromir-Silvermoon;f,Mira-Silvermoon,1763801234,
 --   ^ format version  ^ one entry per ";" : kind code, player, marked at (unix time), marked by
 --
 -- Whitespace is ignored on import, so line breaks added by chat apps don't matter.
@@ -11,7 +11,7 @@ local _, ns = ...
 local Share = {}
 ns.Share = Share
 
-local PREFIX = "DeathNote"
+local PREFIX = "GrudgeNote"
 local LEGACY_PREFIXES = { "PlayerMarks" }
 local VERSION = 1
 
@@ -31,15 +31,15 @@ end
 -- or nil + error message if the text isn't a share string at all.
 function Share.Decode(text)
     text = (text or ""):gsub("%s+", "")
-    if text == "" then return nil, "paste a Death Note string" end
+    if text == "" then return nil, "paste a Grudge Note string" end
 
     local version, body = text:match("^" .. PREFIX .. ":(%d+);?(.*)$")
     for _, legacy in ipairs(LEGACY_PREFIXES) do
         if version then break end
         version, body = text:match("^" .. legacy .. ":(%d+);?(.*)$")
     end
-    if not version then return nil, "this is not a Death Note string" end
-    if tonumber(version) > VERSION then return nil, "made by a newer Death Note, update the addon" end
+    if not version then return nil, "this is not a Grudge Note string" end
+    if tonumber(version) > VERSION then return nil, "made by a newer Grudge Note, update the addon" end
 
     local entries, seen, bad = {}, {}, 0
     for item in body:gmatch("[^;]+") do

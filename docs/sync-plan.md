@@ -4,7 +4,7 @@ Status: **planned, not started**. Import/export (v0.4.0) is done and laid the da
 
 ## 1. Goal
 
-Share mark lists between players running Death Note, kept up to date automatically, without anyone pasting strings.
+Share mark lists between players running Grudge Note, kept up to date automatically, without anyone pasting strings.
 
 - A **guild list** that guild members see and selected ranks can edit.
 - Later: **friend groups** synced with Battle.net friends (works across realms and factions).
@@ -46,7 +46,7 @@ New and changed modules, one job each:
 Saved data:
 
 ```lua
-DeathNoteDB = {
+GrudgeNoteDB = {
   marks  = { ... },                  -- personal list (unchanged format)
   shared = {
     ["guild:<GuildName>-<Realm>"] = { marks = { ... }, lastSync = 0 },
@@ -62,7 +62,7 @@ The guild list key includes the guild name, so a character changing guilds doesn
 
 WoW API used (names from retail; **verify on WoW Forever**, see section 11):
 
-- `C_ChatInfo.RegisterAddonMessagePrefix("DeathNote")` (prefix: max 16 characters)
+- `C_ChatInfo.RegisterAddonMessagePrefix("GrudgeNote")` (prefix: max 16 characters)
 - `C_ChatInfo.SendAddonMessage(prefix, text, "GUILD" | "PARTY" | "RAID" | "WHISPER", target)`
 - `BNSendGameData(gameAccountID, prefix, text)` for Battle.net friends
 - Events `CHAT_MSG_ADDON` and `BN_CHAT_MSG_ADDON`
@@ -124,7 +124,7 @@ Only the differing buckets travel, so a 500-entry list with one change costs a f
 - **Right-click menu:** for writers, "Mark for guild as Aggressive / Friendly" next to the personal entries.
 - **Tooltips / target frame:** follow D2.
 - **Settings, new "Sharing" section:** guild sync on/off, writer rank (dropdown from guild ranks), friend groups (create, add/remove members), "show shared marks" toggle, and a sync status line ("Guild list: 142 players, in sync, last update 2 min ago").
-- **Slash:** `/dn sync` prints sync status. `/dn sync now` forces a hello.
+- **Slash:** `/gn sync` prints sync status. `/gn sync now` forces a hello.
 
 ## 10. Phases
 
@@ -133,8 +133,8 @@ Each phase ends in a release that works on its own.
 | Phase | Content | Done when |
 |---|---|---|
 | 1 | `MarkStore` refactor: Core uses stores, no behavior change | Everything works as in 0.4.0, saved data unchanged |
-| 2 | `Comm.lua` + `/dn commtest` (sends a large test payload to guild or a whisper target) | Two clients exchange a 2 KB payload intact while throttling |
-| 3 | Guild sync: H/D/R/E/U, guild list storage, rank permissions, `/dn sync` | Two guild members' lists converge after offline changes on both sides |
+| 2 | `Comm.lua` + `/gn commtest` (sends a large test payload to guild or a whisper target) | Two clients exchange a 2 KB payload intact while throttling |
+| 3 | Guild sync: H/D/R/E/U, guild list storage, rank permissions, `/gn sync` | Two guild members' lists converge after offline changes on both sides |
 | 4 | UI: source selector, "by X", Sharing settings | A guild officer manages the guild list without slash commands |
 | 5 | Friend groups over Battle.net | Two Battle.net friends on different realms share a group list |
 

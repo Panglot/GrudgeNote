@@ -1,4 +1,4 @@
-# Builds DeathNote-<version>.zip on the Desktop, ready for CurseForge.
+# Builds GrudgeNote-<version>.zip on the Desktop, ready for CurseForge.
 #
 # Only each .toc and the files it loads go into the zip, so .git, this script,
 # CHANGELOG.md, docs and anything else in the folder can never end up in a release.
@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
-$addon = 'DeathNote'
+$addon = 'GrudgeNote'
 
 # Returns the .toc plus every file it lists (non-empty, non-comment lines), relative to $dir
 function Get-AddonFiles([string]$dir, [string]$name) {

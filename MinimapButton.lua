@@ -26,7 +26,7 @@ local function OnDragUpdate()
 end
 
 local function CreateButton()
-    local b = CreateFrame("Button", "DeathNoteMinimapButton", Minimap)
+    local b = CreateFrame("Button", "GrudgeNoteMinimapButton", Minimap)
     b:SetSize(31, 31)
     b:SetFrameStrata("MEDIUM")
     b:SetFrameLevel(8)
@@ -57,7 +57,7 @@ local function CreateButton()
     b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText("Death Note", 1, 0.82, 0)
+        GameTooltip:SetText("Grudge Note", 1, 0.82, 0)
         GameTooltip:AddLine("Left-click: show lists", 1, 1, 1)
         GameTooltip:AddLine("Right-click: settings", 1, 1, 1)
         GameTooltip:AddLine("Drag: move button", 0.7, 0.7, 0.7)
@@ -82,6 +82,6 @@ ns.On("SETTINGS_CHANGED", function(key)
 end)
 
 -- Addon compartment (## AddonCompartmentFunc in the .toc); ignored by clients without it.
-function DeathNote_OnAddonCompartmentClick(_, mouseButton)
+function GrudgeNote_OnAddonCompartmentClick(_, mouseButton)
     HandleClick(mouseButton)
 end

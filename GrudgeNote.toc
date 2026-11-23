@@ -1,12 +1,12 @@
 ## Interface: 16001
-## Title: Death Note
+## Title: Grudge Note
 ## Notes: Mark players Toxic, Aggressive or Friendly. Marked players stand out on nameplates and the target frame. Share lists with friends.
 ## Author: Dobromir
 ## Version: 0.5.0
-## SavedVariables: DeathNoteDB
+## SavedVariables: GrudgeNoteDB
 ## OptionalDeps: PlayerMarks
 ## IconTexture: Interface\TargetingFrame\UI-RaidTargetingIcon_8
-## AddonCompartmentFunc: DeathNote_OnAddonCompartmentClick
+## AddonCompartmentFunc: GrudgeNote_OnAddonCompartmentClick
 
 Core.lua
 Migration.lua

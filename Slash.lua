@@ -1,4 +1,4 @@
--- /dn commands
+-- /gn commands
 
 local _, ns = ...
 
@@ -14,11 +14,11 @@ local function PrintList()
 end
 
 local function PrintHelp()
-    ns.Print("/dn  - show lists")
-    ns.Print("/dn " .. ns.FormatKinds(function(_, k) return k:sub(1, 1) end, " | ")
+    ns.Print("/gn  - show lists")
+    ns.Print("/gn " .. ns.FormatKinds(function(_, k) return k:sub(1, 1) end, " | ")
         .. " | remove  - mark / unmark your target")
-    ns.Print("/dn list  - print all marks | /dn config  - settings")
-    ns.Print("/dn export | /dn import  - share lists as text")
+    ns.Print("/gn list  - print all marks | /gn config  - settings")
+    ns.Print("/gn export | /gn import  - share lists as text")
 end
 
 -- short aliases for kinds: first letter and full name
@@ -28,9 +28,9 @@ local function KindFromArg(arg)
     end
 end
 
-SLASH_DEATHNOTE1 = "/dn"
-SLASH_DEATHNOTE2 = "/deathnote"
-SlashCmdList.DEATHNOTE = function(msg)
+SLASH_GRUDGENOTE1 = "/gn"
+SLASH_GRUDGENOTE2 = "/grudge"
+SlashCmdList.GRUDGENOTE = function(msg)
     if not ns.db then return end
     local arg = (msg or ""):lower():match("^%s*(%S*)")
 
