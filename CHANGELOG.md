@@ -6,6 +6,7 @@ Paste the section for a release into the CurseForge changelog field when uploadi
 
 - Groundwork for syncing lists with guild and friends (coming in a later version). Saved marks now carry revision numbers. Nothing changes in game.
 - Import with Replace no longer resets the date of players whose mark stays the same.
+- Test commands for the coming sync: /gn apicheck and /gn commtest (both players need Grudge Note).
 
 ## 0.5.0
 

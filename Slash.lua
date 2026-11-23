@@ -39,6 +39,11 @@ SlashCmdList.GRUDGENOTE = function(msg)
     if arg == "config" or arg == "options" then ns.OpenSettings() return end
     if arg == "help" then PrintHelp() return end
     if arg == "debug" then ns.DebugUnit("target") return end
+    if arg == "apicheck" then ns.ApiCheck() return end
+    if arg == "commtest" then
+        ns.CommTest((msg or ""):match("^%s*%S*%s*(.-)%s*$")) -- keep the case of names
+        return
+    end
     if arg == "export" then ns.OpenExport() return end
     if arg == "import" then ns.OpenImport() return end
 

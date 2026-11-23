@@ -126,12 +126,14 @@ end
 local eventFrame = CreateFrame("Frame")
 local gameHandlers = {}
 
+-- Returns false if this client doesn't know the event (registering it raises an error).
 function ns.OnGameEvent(event, fn)
     if not gameHandlers[event] then
+        if not pcall(eventFrame.RegisterEvent, eventFrame, event) then return false end
         gameHandlers[event] = {}
-        eventFrame:RegisterEvent(event)
     end
     table.insert(gameHandlers[event], fn)
+    return true
 end
 
 eventFrame:SetScript("OnEvent", function(_, event, ...)

@@ -1,6 +1,6 @@
 # Synced lists: implementation plan
 
-Status: **phase 1 done** (revisions and owner ID in the saved data, not released yet). Import/export (v0.4.0) is done.
+Status: **phase 1 done** (revisions and owner ID, tested in game), **phase 2 done solo** (`Comm.lua`, `CommTest.lua`; tests with a second person still open, section 12). Not released yet. Import/export (v0.4.0) is done.
 
 ## 1. Goal
 
@@ -209,7 +209,16 @@ Checked in game on 2026-11-23 with `/run print(...)`:
 - **Exist:** `BNSendGameData`, `C_ChatInfo.SendAddonMessage`, `C_BattleNet.GetFriendAccountInfo`.
 - **Missing:** `BNGetFriendInfo` (the old API, not needed since `C_BattleNet` exists).
 
-So Battle.net friends are possible on paper. Still unchecked: the `BN_CHAT_MSG_ADDON` event, and whether sending actually works.
+So Battle.net friends are possible on paper.
+
+`/gn apicheck` and solo `/gn commtest` on 2026-11-23:
+
+- **Every API in the list below exists**, including the `BN_CHAT_MSG_ADDON` event. The prefix registers with result 0 (success).
+- `WOW_PROJECT_ID` is 18, and all 6 Battle.net friends in WoW report project 18 too.
+- Battle.net friend info gives the character name but `realmName` is nil. Not a problem for sending (it uses the game account id), but friend checks must not rely on the realm from there.
+- 2 KB whisper to yourself: 9 chunks, arrived intact (with 2-byte characters) after 5.2 s.
+- Burst of 30 unthrottled whispers to yourself: all 30 accepted, none refused, all arrived. The real limit for messages to other players is still unknown, so the rate stays at 5 burst + 1/s.
+- **Still to test with a second person:** guild, whisper to someone else, Battle.net.
 
 Phase 2 adds `/gn apicheck`, which prints whether each of these exists:
 

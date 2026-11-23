@@ -10,6 +10,7 @@
 
 Core.lua
 Migration.lua
+Comm.lua
 Widgets.lua
 Visuals.lua
 Nameplates.lua
@@ -21,4 +22,5 @@ ListWindow.lua
 MinimapButton.lua
 Options.lua
 Debug.lua
+CommTest.lua
 Slash.lua
