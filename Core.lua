@@ -13,26 +13,56 @@ local issecret = ns.issecret
 -- `code` is the one-letter id used in share strings: never change an existing one.
 ---------------------------------------------------------------------------
 ns.STYLES = {
+    toxic = {
+        code       = "t",
+        label      = "Toxic",
+        menuColor  = "e8204f",
+        text       = { 0.91, 0.13, 0.31 }, -- crimson name
+        glow       = { 0.72, 0.08, 0.90 }, -- venom purple glow
+        glowWeight = 1.0, -- relative glow strength (bright hues look stronger in ADD mode)
+        icon       = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8", -- skull
+        iconName   = "Skull",
+    },
     aggressive = {
         code       = "a",
         label      = "Aggressive",
-        menuColor  = "ff3b30",
-        text       = { 1.00, 0.18, 0.12 },
-        glow       = { 1.00, 0.10, 0.05 },
-        glowWeight = 1.0, -- relative glow strength (gold looks brighter in ADD mode)
-        icon       = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8", -- skull
+        menuColor  = "ff4a1a",
+        text       = { 1.00, 0.29, 0.10 },
+        glow       = { 1.00, 0.22, 0.04 },
+        glowWeight = 0.9,
+        icon       = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7", -- cross
+        iconName   = "Cross",
     },
     friendly = {
         code       = "f",
         label      = "Friendly",
-        menuColor  = "ffdd77",
-        text       = { 1.00, 0.88, 0.45 },
-        glow       = { 1.00, 0.82, 0.30 },
-        glowWeight = 0.7,
+        menuColor  = "b8f5b0",
+        text       = { 0.72, 0.96, 0.69 }, -- pale green
+        glow       = { 0.45, 0.95, 0.40 },
+        glowWeight = 0.6,
         icon       = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1", -- star
+        iconName   = "Star",
     },
 }
-ns.KIND_ORDER = { "aggressive", "friendly" }
+-- Worst first: menus, list columns, exports and help text follow this order.
+ns.KIND_ORDER = { "toxic", "aggressive", "friendly" }
+
+-- Joins one formatted string per kind, e.g.
+--   ns.FormatKinds(function(s) return s.label end, ", ") -> "Toxic, Aggressive, Friendly"
+-- lastSep (optional) replaces the final separator: ", " + " or " -> "A, B or C"
+function ns.FormatKinds(fn, sep, lastSep)
+    local parts = {}
+    for _, kind in ipairs(ns.KIND_ORDER) do parts[#parts + 1] = fn(ns.STYLES[kind], kind) end
+    if lastSep and #parts > 1 then
+        local last = table.remove(parts)
+        return table.concat(parts, sep) .. lastSep .. last
+    end
+    return table.concat(parts, sep)
+end
+
+function ns.ColoredLabel(style)
+    return ("|cff%s%s|r"):format(style.menuColor, style.label)
+end
 
 function ns.KindFromCode(code)
     for kind, style in pairs(ns.STYLES) do

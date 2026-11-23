@@ -53,7 +53,7 @@ function Share.Decode(text)
     return entries, bad
 end
 
--- "12 players: 8 Aggressive, 4 Friendly"
+-- "12 players: 2 Toxic, 6 Aggressive, 4 Friendly"
 function Share.Describe(entries)
     local counts = {}
     for _, e in ipairs(entries) do counts[e.kind] = (counts[e.kind] or 0) + 1 end

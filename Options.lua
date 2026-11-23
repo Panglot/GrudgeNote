@@ -26,18 +26,18 @@ local SECTIONS = {
             { type = "slider", key = "nameScale", label = "Name size", min = 1, max = 1.6, step = 0.05,
               format = Percent, tooltip = "Enlarges the name text of marked players on their nameplate." },
             { type = "checkbox", key = "showIcon", label = "Mark icon next to the name",
-              tooltip = "Skull for Aggressive, star for Friendly." },
+              tooltip = ns.FormatKinds(function(s) return s.iconName .. " for " .. s.label end, ", ") .. "." },
         },
     },
     {
         title = "Target & focus frame",
         items = {
             { type = "checkbox", key = "targetTint", label = "Tint the name bar",
-              tooltip = "Colors the strip behind the name red or gold." },
+              tooltip = "Colors the strip behind the name in the mark's color." },
             { type = "checkbox", key = "targetName", label = "Recolor name + glow",
               tooltip = "Same look as on the nameplates." },
             { type = "checkbox", key = "targetIcon", label = "Mark icon on the portrait",
-              tooltip = "Skull or star in the corner of the portrait." },
+              tooltip = "The mark icon in the corner of the portrait." },
             { type = "checkbox", key = "styleFocus", label = "Also style the focus frame" },
         },
     },
@@ -51,13 +51,14 @@ local SECTIONS = {
 }
 
 local DESCRIPTION = table.concat({
-    "Mark players as |cffff3b30Aggressive|r or |cffffdd77Friendly|r and spot them at a glance:",
+    "Mark players as " .. ns.FormatKinds(ns.ColoredLabel, ", ", " or ") .. " and spot them at a glance:",
     "their nameplate and target frame get colored, glowing and tagged with an icon.",
     "",
     "|cffffd100How to mark|r",
     "  - Right-click a player (target, party, raid, friends list, chat name) and pick a mark.",
     "  - Or open the lists from the minimap button and type a name (Name or Name-Realm).",
-    "  - Slash: /pm (lists), /pm a, /pm f, /pm remove (current target), /pm list, /pm config",
+    "  - Slash: /pm (lists), " .. ns.FormatKinds(function(_, k) return "/pm " .. k:sub(1, 1) end, ", ")
+        .. ", /pm remove (current target), /pm list, /pm config",
     "",
     "|cffffd100Sharing|r",
     "  - Export in the list window gives a text string; send it to friends or your guild.",

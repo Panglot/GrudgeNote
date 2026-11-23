@@ -2,6 +2,12 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## Unreleased
+
+- New mark: Toxic, one step worse than Aggressive (crimson name, purple glow, skull icon). /pm t marks your target.
+- New colors: Aggressive is now orange-red with a cross icon, Friendly a pale green.
+- Lists, menus and exports are ordered Toxic, Aggressive, Friendly.
+
 ## 0.4.0 - first release
 
 - Mark players as Aggressive or Friendly from the right-click menu (players only, not NPCs).

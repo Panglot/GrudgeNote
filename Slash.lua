@@ -15,7 +15,8 @@ end
 
 local function PrintHelp()
     ns.Print("/pm  - show lists")
-    ns.Print("/pm a | f | remove  - mark / unmark your target")
+    ns.Print("/pm " .. ns.FormatKinds(function(_, k) return k:sub(1, 1) end, " | ")
+        .. " | remove  - mark / unmark your target")
     ns.Print("/pm list  - print all marks | /pm config  - settings")
     ns.Print("/pm export | /pm import  - share lists as text")
 end

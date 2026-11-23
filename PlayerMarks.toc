@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: PlayerMarks
-## Notes: Mark players Aggressive or Friendly. Marked players stand out on nameplates and the target frame. Share lists with friends.
+## Notes: Mark players Toxic, Aggressive or Friendly. Marked players stand out on nameplates and the target frame. Share lists with friends.
 ## Author: Dobromir
 ## Version: 0.4.0
 ## SavedVariables: PlayerMarksDB
