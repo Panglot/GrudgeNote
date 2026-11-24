@@ -2,8 +2,9 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
-## 0.6.0-beta3 (beta, for testers)
+## Unreleased (0.6.0-beta3 was not uploaded, its fixes ship with phase 4)
 
+- Toxic marks glow pure red instead of purple, and Aggressive glows more orange, so the two are easy to tell apart (nameplates, target and focus frames).
 - Fixed: shared lists were sometimes gone after logging in and had to be fetched again. They now stay saved, and only the changes made while you were offline are fetched.
 - While testing, chat says when a shared list is removed and why (left the guild, sync turned off).
 

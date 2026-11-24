@@ -19,8 +19,11 @@ ns.STYLES = {
         voteWeight = 4, -- shared marks: each vote counts this much (docs/sync-plan.md, section 7)
         menuColor  = "e8204f",
         text       = { 0.91, 0.13, 0.31 }, -- crimson name
-        glow       = { 0.72, 0.08, 0.90 }, -- venom purple glow
-        glowWeight = 1.0, -- relative glow strength (bright hues look stronger in ADD mode)
+        -- Pure red glow: the glow texture is additive (its black background only vanishes in
+        -- ADD mode), so "deep" has to come from saturation, not darkness. Kept apart from
+        -- Aggressive's glow by its green share (0 here, 0.40 there).
+        glow       = { 1.00, 0.00, 0.00 },
+        glowWeight = 1.15, -- relative glow strength (bright hues look stronger in ADD mode)
         icon       = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8", -- skull
         iconName   = "Skull",
     },
@@ -30,7 +33,7 @@ ns.STYLES = {
         voteWeight = 2,
         menuColor  = "ff4a1a",
         text       = { 1.00, 0.29, 0.10 },
-        glow       = { 1.00, 0.22, 0.04 },
+        glow       = { 1.00, 0.40, 0.00 }, -- orange, so it doesn't blend with Toxic's red
         glowWeight = 0.9,
         icon       = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7", -- cross
         iconName   = "Cross",
