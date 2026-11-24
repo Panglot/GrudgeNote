@@ -26,6 +26,13 @@ ns.STYLES = {
         glowWeight = 1.15, -- relative glow strength (bright hues look stronger in ADD mode)
         icon       = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8", -- skull
         iconName   = "Skull",
+        -- Colors for this kind when it comes from other players' lists (purple mixed in)
+        shared     = {
+            menuColor = "d91ae6",
+            text      = { 0.85, 0.10, 0.90 }, -- purple-magenta (red-heavy magenta fades to pink)
+            glow      = { 0.75, 0.00, 1.00 },
+            glowWeight = 1.3,                -- nearly opaque, so the glow doesn't pale either
+        },
     },
     aggressive = {
         code       = "a",
@@ -37,6 +44,12 @@ ns.STYLES = {
         glowWeight = 0.9,
         icon       = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7", -- cross
         iconName   = "Cross",
+        shared     = {
+            menuColor = "ff8066",
+            text      = { 1.00, 0.50, 0.40 }, -- coral: orange with purple mixed in
+            glow      = { 1.00, 0.32, 0.42 },
+            glowWeight = 1.1,
+        },
     },
     friendly = {
         code       = "f",
@@ -48,8 +61,31 @@ ns.STYLES = {
         glowWeight = 0.6,
         icon       = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1", -- star
         iconName   = "Star",
+        shared     = {
+            menuColor = "99e6f2",
+            text      = { 0.60, 0.90, 0.95 }, -- pale teal (green toward blue)
+            glow      = { 0.20, 0.80, 0.90 },
+        },
     },
 }
+
+-- Style to draw `kind` with. isShared: the mark comes from other players' lists, so the
+-- kind's `shared` colors replace its own (everything else, like label and icon, stays).
+-- The "previewSharedColors" setting (/gn previewshared) draws your own marks with the
+-- shared colors too, to tune them without a second player.
+local sharedStyles = {}
+function ns.GetStyle(kind, isShared)
+    local base = ns.STYLES[kind]
+    if not base or not base.shared then return base end
+    if not isShared and not (ns.db and ns.db.settings.previewSharedColors) then return base end
+    local style = sharedStyles[kind]
+    if not style then
+        style = setmetatable({}, { __index = base })
+        for k, v in pairs(base.shared) do style[k] = v end
+        sharedStyles[kind] = style
+    end
+    return style
+end
 -- Worst first: menus, list columns, exports and help text follow this order.
 ns.KIND_ORDER = { "toxic", "aggressive", "friendly" }
 
@@ -102,6 +138,7 @@ ns.DEFAULTS = {
         showMinimap   = true,
         -- sync (docs/sync-plan.md). Off while sync is being tested: /gn sync on
         syncGuild     = false,
+        previewSharedColors = false, -- test switch: /gn previewshared
         -- target / focus frame
         targetTint    = true,  -- name bar color
         targetName    = true,  -- name color + glow

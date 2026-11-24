@@ -41,6 +41,12 @@ SlashCmdList.GRUDGENOTE = function(msg)
     if arg == "help" then PrintHelp() return end
     if arg == "debug" then ns.DebugUnit("target") return end
     if arg == "apicheck" then ns.ApiCheck() return end
+    if arg == "previewshared" then -- test switch while tuning the shared colors
+        local on = not ns.GetSetting("previewSharedColors")
+        ns.SetSetting("previewSharedColors", on)
+        ns.Print("your marks now use the " .. (on and "SHARED" or "normal") .. " colors (/gn previewshared to switch)")
+        return
+    end
     if arg == "sync" then
         local sub = (msg or ""):lower():match("^%s*%S*%s*(%S*)")
         if sub == "on" then ns.Sync.SetGuild(true)

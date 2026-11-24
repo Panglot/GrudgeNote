@@ -76,7 +76,7 @@ local function ApplyStyle(plate)
     local fs = GetNameFS(plate)
     if not fs then return end
 
-    local style = plate.pmStyle and ns.STYLES[plate.pmStyle]
+    local style = plate.pmStyle and ns.GetStyle(plate.pmStyle)
     if not style then
         HideDecor(plate)
         if fs.pmColor then SetName(plate, fs, nil) end

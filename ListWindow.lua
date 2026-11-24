@@ -21,7 +21,7 @@ local function ShowVotes(owner, s)
     for _, kind in ipairs(ns.KIND_ORDER) do
         local names = s.votes[kind]
         if names then
-            GameTooltip:AddLine(ns.ColoredLabel(ns.STYLES[kind]) .. ": " .. table.concat(names, ", "),
+            GameTooltip:AddLine(ns.ColoredLabel(ns.GetStyle(kind, true)) .. ": " .. table.concat(names, ", "),
                 1, 1, 1, true)
         end
     end
@@ -112,6 +112,7 @@ local function RefreshColumn(col)
     col.content:SetHeight(math.max(1, #items * ROW_H))
     col.header:SetText(("%s%s |cffb0b0b0(%d)|r"):format(shared and "Shared " or "",
         ns.STYLES[col.kind].label, #items))
+    col.header:SetTextColor(unpack(ns.GetStyle(col.kind, shared).text))
     col.empty:SetText(EMPTY_TEXT[mode])
     col.empty:SetShown(#items == 0)
     col.input:SetShown(not shared)

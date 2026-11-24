@@ -86,7 +86,7 @@ local function StyleFor(entry)
     if entry.setting and not s[entry.setting] then return end
     local key = ns.KeyForUnit(entry.unit)
     local kind = key and ns.GetMark(key)
-    return kind and ns.STYLES[kind]
+    return kind and ns.GetStyle(kind)
 end
 
 local function Apply(entry)
