@@ -129,6 +129,8 @@ ns.DEFAULTS = {
     sync = { rev = 0, prunedUpTo = 0 },
     -- Copies of other players' lists, by owner id. Managed by Peers.lua.
     peers = {},
+    -- Version of the sync popup the player answered (SyncPrompt.lua). 0 = not asked yet.
+    syncPrompt = 0,
     settings = {
         glowIntensity = 0.85, -- 0..1
         glowSize      = 1.3,  -- multiplier
@@ -136,8 +138,10 @@ ns.DEFAULTS = {
         pulseSpeed    = 0.75, -- pulses per second, 0 = off
         showIcon      = true,
         showMinimap   = true,
-        -- sync (docs/sync-plan.md). Off while sync is being tested: /gn sync on
-        syncGuild     = false,
+        announceMarks = true,  -- chat line when you mark or unmark someone
+        -- sync (docs/sync-plan.md). Only active once the sync popup was answered (SyncPrompt.lua)
+        syncGuild     = true,
+        syncFriends   = true,  -- not used yet: friends sync comes later
         showShared    = true,  -- show marks from other players' lists
         tooltipMode   = "who", -- player tooltip line: "who", "kind", "full" or "off" (Tooltip.lua)
         previewSharedColors = false, -- test switch: /gn previewshared
@@ -316,12 +320,25 @@ function ns.GetMark(key)
     return entry and entry.kind
 end
 
+-- What to draw for a player: your own mark wins, otherwise the shared vote result from
+-- other players' lists (when "Show shared marks" is on). -> kind, isShared, or nil.
+function ns.GetDisplayMark(key)
+    local own = ns.GetMark(key)
+    if own then return own, false end
+    if ns.db.settings.showShared and ns.Peers then
+        local shared = ns.Peers.GetShared(key)
+        if shared then return shared.kind, true end
+    end
+end
+
 function ns.SetMark(key, kind)
     if kind and not ns.STYLES[kind] then return end
     if not kind and not ns.GetMark(key) then return end
     Store(key, { kind = kind, at = Now(), by = ns.PlayerKey() })
     RebuildIndex()
-    ns.Print(key .. (kind and (" marked " .. ns.STYLES[kind].label) or " mark removed"))
+    if ns.db.settings.announceMarks then
+        ns.Print(key .. (kind and (" marked " .. ns.STYLES[kind].label) or " mark removed"))
+    end
     ns.Fire("MARKS_CHANGED", key, kind)
 end
 

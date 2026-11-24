@@ -1,6 +1,6 @@
 # Synced lists: implementation plan
 
-Status: phases 1 and 2 **done and tested** with a second player (0.6.0-beta1). **Phase 3 tested** in 0.6.0-beta2: live marks and removals arrive immediately between two guildmates. Copies were lost at login (fixed in 0.6.0-beta3: leaving the guild must be confirmed, roster pruning only on a complete roster). Import/export (v0.4.0) is done.
+Status: **phases 1 to 4 done** and released as **0.6.0** (guild sync, shared marks on nameplates, frames, tooltips and the list window, sync popup). Tested with two guildmates; wider tests with more players and bigger lists follow the release. **Next: phase 5 (friends sync)**, then relaying.
 
 ## 1. Goal
 

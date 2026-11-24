@@ -76,7 +76,7 @@ local function ApplyStyle(plate)
     local fs = GetNameFS(plate)
     if not fs then return end
 
-    local style = plate.pmStyle and ns.GetStyle(plate.pmStyle)
+    local style = plate.pmStyle and ns.GetStyle(plate.pmStyle, plate.pmShared)
     if not style then
         HideDecor(plate)
         if fs.pmColor then SetName(plate, fs, nil) end
@@ -106,7 +106,7 @@ local function UpdatePlate(plate, unit)
     if not ns.db or not plate or plate:IsForbidden() then return end
     local key = ns.KeyForUnit(unit)
     -- key is nil when the name is secret (combat/instances): keep whatever was set before
-    if key then plate.pmStyle = ns.GetMark(key) end
+    if key then plate.pmStyle, plate.pmShared = ns.GetDisplayMark(key) end
     ApplyStyle(plate)
 end
 
@@ -123,6 +123,7 @@ ns.GetPlateUnit = GetPlateUnit
 
 ns.On("READY", RefreshAllPlates)
 ns.On("MARKS_CHANGED", RefreshAllPlates)
+ns.On("PEERS_CHANGED", RefreshAllPlates)
 ns.On("SETTINGS_CHANGED", RefreshAllPlates)
 ns.OnGameEvent("PLAYER_REGEN_ENABLED", RefreshAllPlates) -- names readable again after combat
 
@@ -130,7 +131,7 @@ ns.OnGameEvent("NAME_PLATE_UNIT_ADDED", function(unit)
     local plate = C_NamePlate.GetNamePlateForUnit(unit)
     if not plate or plate:IsForbidden() then return end
     plate.pmUnit = unit
-    plate.pmStyle = nil
+    plate.pmStyle, plate.pmShared = nil, nil
     UpdatePlate(plate, unit)
 end)
 
@@ -138,7 +139,7 @@ ns.OnGameEvent("NAME_PLATE_UNIT_REMOVED", function(unit)
     local plate = C_NamePlate.GetNamePlateForUnit(unit)
     if not plate or plate:IsForbidden() then return end
     plate.pmUnit = nil
-    plate.pmStyle = nil
+    plate.pmStyle, plate.pmShared = nil, nil
     ApplyStyle(plate) -- clears decorations and restores the name
 end)
 

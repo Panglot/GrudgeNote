@@ -27,8 +27,9 @@ local HEARTBEAT         = 15 * 60
 
 local function Owner() return ns.GetOwnerId() end
 
+-- Nothing is sent or accepted before the player answered the sync popup (SyncPrompt.lua)
 function Sync.GuildEnabled()
-    return ns.db ~= nil and ns.GetSetting("syncGuild") and IsInGuild()
+    return ns.db ~= nil and ns.SyncPromptAnswered() and ns.GetSetting("syncGuild") and IsInGuild()
 end
 
 ---------------------------------------------------------------------------
@@ -295,6 +296,7 @@ function Sync.PrintStatus()
         ns.GetSetting("syncGuild") and "|cff40ff40on|r" or "|cffff5555off|r",
         IsInGuild() and "yes" or "no",
         not rosterLoaded and "not loaded" or rosterComplete and "complete" or "partial"))
+    if not ns.SyncPromptAnswered() then ns.Print("paused until you answer the sync popup") end
     ns.Print(("your list: revision %d, owner id %s"):format(ns.GetRevision(), tostring(Owner())))
     local n = Peers.Count()
     ns.Print(n == 0 and "no shared lists yet" or (n .. " shared list" .. (n == 1 and "" or "s") .. ":"))

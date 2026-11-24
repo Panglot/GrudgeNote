@@ -41,6 +41,7 @@ SlashCmdList.GRUDGENOTE = function(msg)
     if arg == "help" then PrintHelp() return end
     if arg == "debug" then ns.DebugUnit("target") return end
     if arg == "apicheck" then ns.ApiCheck() return end
+    if arg == "syncprompt" then ns.ShowSyncPrompt() return end -- test: show the sync popup
     if arg == "previewshared" then -- test switch while tuning the shared colors
         local on = not ns.GetSetting("previewSharedColors")
         ns.SetSetting("previewSharedColors", on)

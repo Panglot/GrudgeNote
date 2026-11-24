@@ -64,28 +64,15 @@ local SECTIONS = {
         items = {
             { type = "checkbox", key = "showMinimap", label = "Show minimap button",
               tooltip = "You can always open the lists with /gn or from the addon compartment." },
+            { type = "checkbox", key = "announceMarks", label = "Chat message when you mark someone",
+              tooltip = "\"Name marked Toxic\" / \"Name mark removed\" in chat when you change a mark." },
         },
     },
 }
 
-local DESCRIPTION = table.concat({
-    "Mark players as " .. ns.FormatKinds(ns.ColoredLabel, ", ", " or ") .. " and spot them at a glance:",
-    "their nameplate and target frame get colored, glowing and tagged with an icon.",
-    "",
-    "|cffffd100How to mark|r",
-    "  - Right-click a player (target, party, raid, friends list, chat name) and pick a mark.",
-    "  - Or open the lists from the minimap button and type a name (First Second).",
-    "  - Slash: /gn (lists), " .. ns.FormatKinds(function(_, k) return "/gn " .. k:sub(1, 1) end, ", ")
-        .. ", /gn remove (current target), /gn list, /gn config",
-    "",
-    "|cffffd100Sharing|r",
-    "  - Export in the list window gives a text string; send it to friends or your guild.",
-    "  - Import pastes one in: Merge adds to your lists, Replace swaps them out.",
-    "  - Guild sync (below) shares lists automatically. Marks from others show up as Shared.",
-    "",
-    "|cff808080In combat or instances the game may hide player names from addons. Marks show up",
-    "again once the name is readable.|r",
-}, "\n")
+-- One line only: the full explanation lives in the "How to use" window (Help.lua)
+local DESCRIPTION = "Mark players as " .. ns.FormatKinds(ns.ColoredLabel, ", ", " or ")
+    .. " and spot them at a glance. Share list with guildmates and friends."
 
 local COL_W, SLIDER_H, CHECK_H, CHOICE_H = 320, 58, 30, 52
 
@@ -155,6 +142,9 @@ local function Build()
     local title = content:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -12)
     title:SetText("Grudge Note |cff808080v" .. GetVersion() .. "|r")
+
+    local help = W.Button(content, "How to use", 120, function() ns.ShowHelp() end)
+    help:SetPoint("LEFT", title, "RIGHT", 16, 0)
 
     local desc = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)

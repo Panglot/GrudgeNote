@@ -85,8 +85,9 @@ local function StyleFor(entry)
     local s = ns.db.settings
     if entry.setting and not s[entry.setting] then return end
     local key = ns.KeyForUnit(entry.unit)
-    local kind = key and ns.GetMark(key)
-    return kind and ns.GetStyle(kind)
+    if not key then return end
+    local kind, isShared = ns.GetDisplayMark(key)
+    return kind and ns.GetStyle(kind, isShared)
 end
 
 local function Apply(entry)
@@ -135,6 +136,7 @@ end
 
 ns.On("READY", ApplyAll)
 ns.On("MARKS_CHANGED", ApplyAll)
+ns.On("PEERS_CHANGED", ApplyAll)
 ns.On("SETTINGS_CHANGED", ApplyAll)
 ns.OnGameEvent("PLAYER_REGEN_ENABLED", ApplyAll) -- names readable again after combat
 for _, entry in ipairs(FRAMES) do

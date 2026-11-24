@@ -26,7 +26,7 @@ function ns.DebugUnit(unit)
     Line("UnitFullName", UnitFullName(unit))
     Line("UnitIsEnemy / CanAttack", UnitIsEnemy("player", unit), UnitCanAttack("player", unit))
     local key = ns.KeyForUnit(unit)
-    Line("key / mark", key, key and ns.GetMark(key))
+    Line("key / your mark / shown (kind, shared)", key, key and ns.GetMark(key), key and ns.GetDisplayMark(key))
 
     for _, frameName in ipairs({ "TargetFrame", "FocusFrame" }) do
         local parts = ns.GetUnitFrameParts(frameName)

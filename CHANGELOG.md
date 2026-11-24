@@ -2,31 +2,19 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
-## Unreleased (0.6.0-beta3 was not uploaded, its fixes ship with phase 4)
+## 0.6.0
 
-- Player tooltips show the mark: "Toxic", or "Shared Aggressive (Niko +2)" for marks from other players. Options > Sharing: Kind + who, Kind only, Full breakdown or Off.
-- Options have a new Sharing section: sync with guild, show shared marks, tooltip style.
-- Shared marks get their own colors: magenta Toxic, coral Aggressive, teal Friendly. Shown in the list window's Shared view (nameplates follow).
-- Toxic marks glow pure red instead of purple, and Aggressive glows more orange, so the two are easy to tell apart (nameplates, target and focus frames).
-- Fixed: shared lists were sometimes gone after logging in and had to be fetched again. They now stay saved, and only the changes made while you were offline are fetched.
-- While testing, chat says when a shared list is removed and why (left the guild, sync turned off).
-
-## 0.6.0-beta2 (beta, for testers)
-
-Second test version: guild sync. Off by default, turn it on with /gn sync on. Your own lists are never changed by sync: other players' marks are kept separately.
-
-- Guild sync: everyone with sync on shares their own list with the guild. Changes go out right away, and players who were offline catch up at login.
-- List window: "Shared lists" button shows marks from guildmates' lists. Hover a player to see who marked them. When people disagree, the votes are weighted (Toxic 4, Aggressive 2, Friendly 1).
-- /gn sync shows the sync status, /gn sync on | off turns it on or off, /gn sync now asks the guild for updates.
-- Player names can be typed with a space ("First Second") as well as a dash.
-
-## 0.6.0-beta1 (beta, for testers)
-
-Test version for the coming list sync with guild and friends. Your own lists are not sent, shared or changed by this version.
-
-- Groundwork for sync: saved marks now carry revision numbers. Nothing changes in game.
+- **Guild sync.** Share your marks with guildmates who use Grudge Note and see theirs. Changes arrive within seconds, and if you were offline you catch up a few seconds after logging in. Your own lists are never changed by others.
+- **Who to sync with.** After installing or updating, a popup asks: Guild, Friends, Guild + friends or No one. Nothing is shared before you answer, and you can change it any time in Options > Sharing. Friends sync comes in a later version: if you pick it now, it starts working then.
+- **Shared marks** have their own colors (magenta Toxic, coral Aggressive, teal Friendly) and show on nameplates, the target and focus frames, tooltips, and in the list window under "Shared lists". Hover a name there to see who marked it. Your own mark always wins over shared ones.
+- **Weighted votes.** When several players mark the same person differently, Toxic counts 4, Aggressive 2 and Friendly 1. The highest total wins, and a tie goes to the friendlier mark.
+- **Tooltips** show the mark, for example "Toxic" or "Shared Aggressive (Niko +2)". Options > Sharing: Kind + who, Kind only, Full breakdown or Off.
+- **New options:** a Sharing section (sync with guild, show shared marks, tooltip style) and a switch for the chat message when you mark someone.
+- **How to use:** the explanation moved from the options into its own window (button next to the title in the options).
+- Toxic now glows pure red and Aggressive more orange, so the two are easy to tell apart.
+- Player names can be typed with a space ("First Second") as well as with a dash.
+- /gn sync shows the sync status. /gn sync on | off | now.
 - Import with Replace no longer resets the date of players whose mark stays the same.
-- Test commands (both players need this version): /gn apicheck shows what the game supports, /gn commtest guild | whisper <Name> | bnet <BattleTag> sends a test message, /gn commtest burst ... tests how many messages get through at once.
 
 ## 0.5.0
 

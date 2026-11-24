@@ -7,7 +7,8 @@
 --   /gn commtest burst <guild|whisper|bnet> [target]   30 small messages at once (rate limit)
 --   /gn commtest stats                          send queue statistics
 --
--- The receiver must run Grudge Note too. It prints what arrived and answers the sender.
+-- The receiver must run Grudge Note too. It answers silently: only the sender sees results,
+-- so a guild test doesn't print anything for the whole guild.
 
 local _, ns = ...
 local Comm = ns.Comm
@@ -138,9 +139,7 @@ end
 
 -- Answers go back on the channel they came from (guild tests are answered by whisper)
 local function Reply(sender, dist, tag, body)
-    local replyDist = dist == "BNET" and "BNET" or "WHISPER"
-    local ok, why = Comm.Send(replyDist, sender, tag, body)
-    if not ok then ns.Print("commtest: couldn't answer " .. Who(sender, dist) .. ": " .. tostring(why)) end
+    Comm.Send(dist == "BNET" and "BNET" or "WHISPER", sender, tag, body)
 end
 
 ---------------------------------------------------------------------------
@@ -163,8 +162,6 @@ Comm.Register("T", function(body, sender, dist)
     local id, len, sum, data = body:match("^(%x+)~(%d+)~(%d+)~(.*)$")
     if not id then return end
     local intact = #data == tonumber(len) and Checksum(data) == tonumber(sum)
-    ns.Print(("commtest from %s via %s: %d of %s bytes, %s"):format(Who(sender, dist), dist, #data, len,
-        intact and "|cff40ff40intact|r" or "|cffff5555DAMAGED|r"))
     Reply(sender, dist, "TA", ("%s~%s~%d"):format(id, intact and "ok" or "bad", #data))
 end)
 
@@ -220,16 +217,15 @@ Comm.Register("TB", function(body, sender, dist)
     b.last = GetTime()
     b.timer = C_Timer.NewTimer(BURST_QUIET, function()
         bursts[key] = nil
-        ns.Print(("commtest burst from %s via %s: %d of %d arrived over %.1f s"):format(
-            Who(sender, dist), dist, b.got, b.count, b.last - b.first))
-        Reply(sender, dist, "TBA", ("%d~%d"):format(b.got, b.count))
+        Reply(sender, dist, "TBA", ("%d~%d~%.1f"):format(b.got, b.count, b.last - b.first))
     end)
 end)
 
 Comm.Register("TBA", function(body, sender, dist)
-    local got, count = body:match("^(%d+)~(%d+)$")
+    local got, count, over = body:match("^(%d+)~(%d+)~([%d%.]+)$")
     if not got then return end
-    ns.Print(("commtest burst answer from %s: %s of %s arrived"):format(Who(sender, dist), got, count))
+    ns.Print(("commtest burst answer from %s: %s of %s arrived over %s s"):format(Who(sender, dist),
+        got, count, over))
 end)
 
 ---------------------------------------------------------------------------
