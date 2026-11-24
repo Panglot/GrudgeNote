@@ -1,238 +1,124 @@
-# Synced lists: implementation plan
+# Sync: how it works and what's next
 
-Status: **phases 1 to 4 done** and released as **0.6.0** (guild sync, shared marks on nameplates, frames, tooltips and the list window, sync popup). Tested with two guildmates; wider tests with more players and bigger lists follow the release. **Next: phase 5 (friends sync)**, then relaying.
+**Released:** 0.6.0, guild sync. **Next:** 0.7.0, friends sync (section 9). 1.0 once guild and friends sync have run for a few weeks with more players without data problems.
 
-## 1. Goal
+## 1. Model
 
-See the marks of your guildmates and friends who run Grudge Note, kept up to date automatically.
+- Every player publishes **only their own personal list**. Nobody edits anyone else's list.
+- Received lists are stored as **separate copies, one per owner**. They never touch the personal list and are never merged with each other.
+- **Owner = install, not character:** a random 8-hex owner ID per account (`GrudgeNoteDB.sync.owner`), so alts count once and never receive their own list back.
+- What a player sees is worked out at display time: **your own mark wins**, otherwise the **weighted vote** of all copies.
+- Trust model: owner IDs and names can't be verified. "You sync with your guild" is the trust boundary.
 
-- Everyone publishes **only their own personal list**. Nobody edits anyone else's list, and there is no shared list that several people write to.
-- You choose which channels to sync with: **guild** and/or **friends**.
-- Marks you receive show up as **shared** Toxic / Aggressive / Friendly, colored a little differently from your own.
-- "Friends" means all your friends who run the addon. No groups, no invites.
+## 2. Rules
 
-Non-goals: syncing settings, editing other people's lists, any server or website outside the game.
+| Topic | Rule |
+|---|---|
+| Voting | Each copy votes once. Weights: Toxic 4, Aggressive 2, Friendly 1 (`voteWeight` in `ns.STYLES`). Highest total wins, a tie goes to the better (friendlier) kind. |
+| Own vs shared | Your own mark always wins for display. The tooltip's "Full breakdown" mode shows both. |
+| Leaving | A copy is deleted when its owner's character is no longer in your guild, when you leave the guild, or when guild sync is turned off. Each deletion prints one chat line with the reason. |
+| Safety | "You left the guild" must still be true after 10 s (IsInGuild() flickers during loading and logout). Guildmates are only judged gone on a roster that lists every member. |
+| Relaying | Not done: you only get a list from its owner, while both are online (section 10). |
+| Before the popup | Nothing is sent or accepted until the sync popup has been answered. |
 
-## 2. Decisions (made 2026-11-23)
+## 3. Modules
 
-| # | Question | Decision |
-|---|---|---|
-| 1 | Several people marked the same player differently | **Weighted votes**: Toxic 4, Aggressive 2, Friendly 1. Highest total wins, a tie goes to the better kind. See section 7. |
-| 2 | Your mark vs shared marks | **Your mark always wins** for display. |
-| 3 | Relaying other people's lists | **Not at first.** Planned as a later phase (section 11). |
-| 4 | Someone leaves the guild or isn't your friend anymore | Their copy is **deleted**. |
-| 5 | Settings | One switch per channel ("Sync with guild", "Sync with friends") that both sends and receives, plus **"Show shared marks"** to hide received marks without turning sync off. |
-| 6 | Friends | In-game friends over whispers. Battle.net friends if the API exists on WoW Forever (section 12). |
-| 7 | Sync on or off by default | **Off while testing** (`/gn sync on`). **On by default** for the release, with switches in the options to turn it off. |
-| 8 | When can testers see shared marks | A read-only **Shared view in the list window** comes with phase 3, so guild sync can be checked without chat output. |
+| File | Job |
+|---|---|
+| `Core.lua` | Personal list, revisions (`Store` is the only writer, `ns.ChangesSince`), owner ID, settings, `ns.STYLES` with each kind's `shared` palette, `ns.GetStyle(kind, isShared)`, `ns.GetDisplayMark(key)`, name keys (`ns.KeyFromFullName`, `ns.ParseInputName`). |
+| `Comm.lua` | Transport only: prefix `GrudgeNote`, GUILD / WHISPER / BNET, 255-byte chunks that never split a UTF-8 character, token-bucket queue (10 burst, 2/s), retries, reassembly. `Comm.Send(dist, target, tag, body)`, `Comm.Register(tag, handler)`. |
+| `Peers.lua` | Copies: apply changes or full lists, prune by channel, voting, cached shared index. Fires `PEERS_CHANGED`. |
+| `Sync.lua` | Guild protocol, roster, triggers, `/gn sync`. |
+| `SyncPrompt.lua` | One-time popup: Guild / Friends / Guild + friends / No one. `PROMPT_VERSION`, `FRIENDS_AVAILABLE`. |
+| `Nameplates.lua`, `UnitFrames.lua` | Draw `ns.GetDisplayMark` with `ns.GetStyle`. |
+| `Tooltip.lua` | Tooltip line, modes `who` (default), `kind`, `full`, `off`. |
+| `ListWindow.lua` | "My lists" / "Shared lists" views. Shared view is read-only with a who-marked tooltip. |
+| `Options.lua`, `Help.lua` | Sharing section; "How to use" window holds the long explanation. |
+| `CommTest.lua` | Hidden test commands (section 8). |
 
-## 3. Core idea: one copy per owner
-
-Each addon stores your personal list plus a **separate copy of every peer's list**:
-
-```
-Your personal list            (only you edit it)
-Copies of peers' lists:
-  owner 7f3a91c2 (Thrall)  rev 42
-  owner 0b44de10 (Jaina)   rev 17
-```
-
-- Every list has **one owner**, so copies never conflict and nothing needs merging.
-- A **removal** is just a change to the owner's list. It reaches the copies like any other change.
-- The shared marks you see are **worked out at display time** from all copies (section 7). They are never stored as a combined list.
-
-### Owner ID, not character name
-
-Marks are saved per account, so every character on the account publishes the same list. To avoid alts counting as several votes, and your own alts receiving your marks back:
-
-- On first load the addon creates a random **owner ID** (8 hex characters) and keeps it in the saved data.
-- Copies are keyed by owner ID. The character name is only shown in tooltips ("Thrall").
-- Messages carrying your own owner ID are ignored.
-
-The owner ID can't be verified, so someone could pretend to be someone else. The trust model is "you sync with your guild and your friends", which is fine for this addon.
-
-## 4. Revisions (done in phase 1)
-
-Called "revision" (`rev`) because `GrudgeNoteDB.version` is already the saved-data format number (now 3).
-
-- Your list has a **revision number**, raised by 1 on every change (mark, change, removal, import).
-- Every entry records the revision of its last change: `{ kind, at, by, rev }`. Removals stay as tombstones (`kind = nil`) with their `rev`, so "changes since rev 38" includes deletions.
-- Only one local function in `Core.lua` (`Store`) writes the personal list, and it bumps the revision. `SetMark`, `MergeEntries` and `ReplaceEntries` all go through it.
-- Tombstones still expire after 180 days. When one is pruned, `prunedUpTo` remembers the highest pruned `rev`.
-- `ns.ChangesSince(since)` returns the changes after `since`, or the **full list** (`full = true`) when the peer has nothing yet, asks from before `prunedUpTo`, or is ahead of us (saved data was reset).
-- Marks saved before revisions existed all got the same first revision (one-time migration, nothing visible).
-- `ReplaceEntries` (import with Replace) no longer touches players whose mark stays the same, so they don't get a new revision.
-
-## 5. Saved data
+## 4. Saved data
 
 ```lua
 GrudgeNoteDB = {
-  version = 3,                   -- saved-data format
-  marks = { ... },               -- personal list, entries have `rev`
-  sync  = {                      -- phase 1
-    owner      = "7f3a91c2",     -- this install's owner ID
-    rev        = 42,             -- personal list revision
-    prunedUpTo = 0,
-  },
-  peers = {                      -- phase 3
-    ["0b44de10"] = {
-      name    = "Jaina-Realm",   -- last character seen, for display
-      rev     = 17,
-      via     = { guild = true, friend = false }, -- why we keep this copy
-      seen    = <server time>,
-      marks   = { ["Bob-Realm"] = "toxic", ... }, -- current marks only
-    },
-  },
-  settings = { ..., syncGuild = false, syncFriends = true, showShared = true }, -- syncGuild: true for the release
+  version = 3,                    -- saved-data format
+  marks = { ["First-Second"] = { kind, at, by, rev } },  -- kind nil = tombstone (kept 180 days)
+  sync  = { owner = "02a6e762", rev = 42, prunedUpTo = 0 },
+  peers = { [owner] = { name, rev, via = { guild = true }, seen,
+                        marks = { [lower key] = { key, kind } } } },
+  syncPrompt = 1,                 -- popup version answered, 0 = not asked yet
+  settings = { syncGuild = true, syncFriends = true, showShared = true, tooltipMode = "who",
+               announceMarks = true, previewSharedColors = false, ... },
 }
 ```
 
-Copies only need current marks (no tombstones, no times). A removal deletes the key from the copy. Copy keys are matched case-insensitively, like the personal list, so an owner re-marking "bob-Realm" replaces "Bob-Realm".
+## 5. Guild protocol (`Sync.lua`, Comm tag `S1`)
 
-## 6. Protocol
-
-### Transport (`Comm.lua`)
-
-Transport only, knows nothing about marks:
-
-- Prefix `GrudgeNote`, registered with `C_ChatInfo.RegisterAddonMessagePrefix`.
-- `C_ChatInfo.SendAddonMessage` on `GUILD` and `WHISPER`. `BNSendGameData` for Battle.net friends if available.
-- 255 bytes per message. Longer payloads are split as `<msgId>~<part>/<total>~<data>` and rebuilt on receipt, dropped if incomplete after 30 s.
-- A send queue limits the rate (about 1 message per second, small bursts). Failed sends retry later.
-- Field separator `~` (can't appear in names or numbers, and avoids `|`, the chat escape character).
-
-### Messages (`Sync.lua`)
-
-Every message starts with a protocol version: `1~<type>~...`. Unknown versions are ignored.
-
-| Type | Payload | Meaning |
+| Message | Payload | Meaning |
 |---|---|---|
-| `H` hello | `owner~rev` | "My list is at this revision." |
-| `Q` query | `owner~since` | "Send me changes to your list since this revision." Whispered to the owner. |
-| `C` changes | `owner~rev~entry;entry;...` | Changes since the asked revision. Entry = `code,key`, code `x` = removed. |
-| `F` full | `owner~rev~entry;entry;...` | The whole list. The receiver replaces its copy. |
-| `U` update | `owner~rev~entry` | One live change, sent as soon as it happens. |
+| `H` | `owner~rev~ask` | Hello: my list is at `rev`. `ask = 1`: please answer with your own hello. |
+| `Q` | `owner~since` | Query, whispered to the owner: your changes since `since`. |
+| `C` | `owner~rev~since~full~entries` | Changes since `since` (`full = 1`: the whole list, replace the copy). |
+| `U` | `owner~rev~entry` | One live change, applied only if the copy is at `rev - 1`. |
 
-An entry is about 20 bytes, so a 200-mark list is about 20 messages.
+Entries: `code,key;code,key`, code from `ns.STYLES`, `x` = removed.
 
-### Flows
+- **Login:** roster request, hello with `ask = 1` after 8 s. Guildmates answer with their hello after a random 1 to 10 s (one answer per burst of hellos).
+- **Any hello with a different revision** than our copy: whisper `Q`. Retries for the same owner at most every 15 s.
+- **Owner answers queries** after collecting them for 3 s: by whisper for one asker, on the guild channel for several, from the oldest revision asked. `ns.ChangesSince` returns the full list when needed (nothing yet, pruned tombstones, or the asker is ahead).
+- **Mark change:** `U` to the guild immediately. Bulk changes (import) send a hello instead.
+- **Every 15 minutes:** a quiet hello to catch anything missed.
+- **Accepted from:** the guild channel, and whispers from roster members only. Messages with our own owner ID are ignored.
 
-**Logging in (guild):**
+## 6. Display
 
-1. You send `H` to the guild.
-2. Each online guildmate with sync on answers with their own `H` after a random 1 to 10 s delay, so they don't all answer at once.
-3. For every `H` (yours to them, theirs to you): if the receiver's copy is older, it whispers `Q`.
-4. The owner collects queries for about 3 s and answers. Several guildmates behind on the same list get one `C` on the guild channel from the oldest asked revision, instead of one whisper each.
+- `ns.GetDisplayMark(key)` returns `kind, isShared`: own mark first, then the shared vote result if "Show shared marks" is on.
+- `ns.GetStyle(kind, isShared)`: the kind's `shared` table overrides any field (colors, `glowWeight`). Shared colors: magenta Toxic, coral Aggressive, teal Friendly.
+- Glow is additive (the glow texture's black background only vanishes in ADD mode), so color depth comes from saturation, not darkness.
 
-**Logging in (friends):** the same, but `H` is whispered to each online friend (or sent over Battle.net), and answers are whispers.
+## 7. Settings and popup
 
-**A live change:** the owner sends `U` to the guild and to online friends. A receiver whose copy is exactly one revision behind applies it. Any other gap triggers a `Q`.
+- Options > Sharing: tooltip mode, Sync with guild, Show shared marks. General: chat message when you mark someone.
+- The popup appears 5 s after login (never in combat) until answered, once per account. Raise `PROMPT_VERSION` to ask everyone again.
+- "Friends" choices are saved in `syncFriends` but do nothing until friends sync ships.
 
-**Missed messages** are caught by the next `H`. A short `H` also goes out every 15 minutes.
+## 8. Hidden commands (never documented for users)
 
-### Who counts as a peer
-
-- **Guild:** the sender is in your guild roster. **Friends:** the sender is on *your* friends list (in-game or Battle.net). Messages from anyone else are ignored, so a stranger can't push marks to you.
-- When a peer is no longer a guildmate or friend, its `via` flag is cleared. With no flags left, the copy is deleted.
-- The guild roster and friends list load late after login. Copies are only pruned **after** the roster or list has actually loaded, so nothing is deleted by mistake.
-- Turning a channel off stops sending and receiving on it, and deletes copies that only came through that channel.
-
-## 7. What gets displayed
-
-For a given player:
-
-1. If **you** marked them, show your mark. Done.
-2. If "Show shared marks" is off, show nothing.
-3. Otherwise count votes from all peer copies (one vote per owner). Each vote counts its kind's **weight**: Toxic 4, Aggressive 2, Friendly 1. The kind with the **highest total** wins. On a **tie the better kind wins** (2 Friendly override 1 Aggressive).
-
-| Votes | Totals (T / A / F) | Shown |
-|---|---|---|
-| Aggressive 1 | 0 / 2 / 0 | Shared Aggressive |
-| Friendly 1, Aggressive 1 | 0 / 2 / 1 | Shared Aggressive |
-| Friendly 2, Aggressive 1 | 0 / 2 / 2 | Shared Friendly (tie, better wins) |
-| Friendly 3, Aggressive 2 | 0 / 4 / 3 | Shared Aggressive |
-| Aggressive 2, Toxic 1 | 4 / 4 / 0 | Shared Aggressive (tie, better wins) |
-| Friendly 4, Toxic 1 | 4 / 0 / 4 | Shared Friendly (tie, better wins) |
-| Friendly 3, Toxic 1 | 4 / 0 / 3 | Shared Toxic |
-| Toxic 1, Aggressive 1, Friendly 2 | 4 / 2 / 2 | Shared Toxic |
-| Toxic 1, Aggressive 2, Friendly 3 | 4 / 4 / 3 | Shared Aggressive |
-
-The weight is a field on each kind in `ns.STYLES` (`voteWeight`), so a new kind only needs its own weight.
-
-The result is cached per player and refreshed when a copy changes, not worked out on every nameplate update.
-
-## 8. Architecture
-
-| Module | Responsibility |
+| Command | Purpose |
 |---|---|
-| `Core.lua` (changed) | Personal list has revisions and one change path (phase 1). `ns.GetMark(key)` stays "your mark". A new `ns.GetDisplayMark(key)` returns `kind, isShared`. |
-| `Peers.lua` (new) | Peer copies: store, apply changes, replace, prune, vote and cache results. |
-| `Comm.lua` (new) | Transport (section 6). |
-| `Sync.lua` (new) | The protocol and flows. Uses `Comm`, `Core` and `Peers`. |
-| Display modules (changed) | `Nameplates`, `UnitFrames`, `Visuals` call `ns.GetDisplayMark` and use the shared style when `isShared`. |
-| UI (changed) | Tooltip, list window, settings (section 9). |
+| `/gn apicheck` | API availability, name formats, Battle.net friends in WoW |
+| `/gn commtest guild \| whisper <name> \| bnet <BattleTag or character>` | 2 KB test message. Receivers answer silently, only the sender sees results. |
+| `/gn commtest burst ...`, `/gn commtest stats` | Rate-limit test, queue counters |
+| `/gn syncprompt` | Show the sync popup |
+| `/gn previewshared` | Draw your own marks with the shared colors (color tuning) |
+| `/gn debug` | Unit, name key, own and displayed mark, nameplate parts |
 
-## 9. UI
+## 9. Next: friends sync (0.7.0)
 
-- **Shared style:** each kind gets a shared variant in `ns.STYLES` with a different color (exact colors to pick in game), likely without the pulse.
-- **Tooltip:** "Shared: Toxic (Thrall, Jaina), Friendly (Sylvanas)".
-- **List window:** a "Shared" tab listing players with a shared mark, its kind and the vote count.
-- **Settings, new "Sharing" section:** Sync with guild, Sync with friends, Show shared marks, and a status line ("12 peers, last update 2 min ago").
-- **Slash:** `/gn sync` prints status and peers. `/gn sync now` sends a hello.
+Goal: the same lists with friends outside the guild, over in-game friends (whisper) and Battle.net friends (`BNSendGameData`).
 
-## 10. Phases
+1. **Split `Sync.lua` into the protocol and channels.** The protocol (H/Q/C/U, queries, triggers) stays shared. A channel provides: is it enabled, who are its members, how to send a hello (guild broadcast vs. one message per online friend), how to reply, and how to prune. Guild becomes one channel, friends another. Copies already record `via.guild` / `via.friend`.
+2. **Friends channel:**
+   - Members: `C_FriendList` (whisper target "First-Second") and Battle.net friends in WoW (`C_BattleNet.GetFriendAccountInfo`, `gameAccountInfo.gameAccountID`, `clientProgram == BNET_CLIENT_WOW`, same `wowProjectID`).
+   - Battle.net messages arrive with a game account ID, not a name: map ID to character key through the friend list.
+   - Accept only senders on your own friends list. Prune copies whose owner is no longer a friend, with the same "complete list" safety as the guild roster.
+   - Hellos go to each online friend individually (watch the rate when someone has many friends online).
+3. **Settings:** `FRIENDS_AVAILABLE = true` in `SyncPrompt.lua`, a "Sync with friends" checkbox in Options > Sharing. Decide whether to raise `PROMPT_VERSION` (re-ask everyone) or keep the saved choices.
+4. **Test** with a friend who is **not** in your guild, over whisper and Battle.net, including the offline catch-up.
 
-Each phase ends in a release that works on its own.
+## 10. Later
 
-| Phase | Content | Done when |
-|---|---|---|
-| 1 (done) | Revisions, owner ID, one change path, migration. No visible change. | Everything works as before, saved data has revisions |
-| 2 | `Comm.lua`, `/gn apicheck`, `/gn commtest` | Two clients exchange a 2 KB payload intact while throttling, and the API questions in section 12 are answered |
-| 3 | Guild sync: `Peers`, `Sync`, pruning, `/gn sync on/off/now`, read-only Shared view in the list window (with voting and a who-marked tooltip) | Two guildmates' copies match after changes made while one was offline, removals included |
-| 4 | Display: shared styles on nameplates and frames, tooltip, settings, sync on by default | Shared marks show correctly and can be hidden |
-| 5 | Friends: in-game, then Battle.net if available | Two friends see each other's marks |
-| 6 | Relaying (section 11) | A player gets an offline peer's changes from someone else |
+- **Relaying:** let anyone pass on a stored copy (highest revision of an owner's list wins). Copies would then need tombstones and per-entry revisions. Risk: someone could relay a faked copy.
+- **Names with a space in the UI:** show "First Second" instead of "First-Second" in the list window and chat (typing with a space already works).
 
-Changelog and version bump with each phase, as in the release workflow.
+## 11. Watch after 0.6.0
 
-## 11. Later: relaying
+- **Voting** is untested in game; it needs several players marking the same people.
+- **Large guilds:** only tested with 2 players. Expected cost: one short message per player per login and per 15 minutes, plus catch-up (about 50 s to fetch 100 lists at 2 messages/s). Watch for queue backlogs (`/gn sync` shows waiting messages) and missing lists.
+- **When something looks out of sync,** `/gn sync` from both players shows peers, revisions and the roster state (`complete` / `partial`).
 
-Without relaying you only get a peer's changes while you are both online. Relaying lets anyone pass on their stored copy:
+## 12. WoW Forever facts
 
-- `H` can announce other owners' revisions too, and `Q` can be answered by whoever has the highest revision of that owner's list.
-- Because only the owner changes a list, the highest revision is always correct. No merging is needed.
-- Copies then need to keep tombstones and per-entry revisions too, so they can answer "changes since".
-- Risk: someone could relay a faked copy. Same trust model as section 3.
-
-## 12. To verify on WoW Forever
-
-Checked in game on 2026-11-23 with `/run print(...)`:
-
-- **Exist:** `BNSendGameData`, `C_ChatInfo.SendAddonMessage`, `C_BattleNet.GetFriendAccountInfo`.
-- **Missing:** `BNGetFriendInfo` (the old API, not needed since `C_BattleNet` exists).
-
-So Battle.net friends are possible on paper.
-
-`/gn apicheck` and solo `/gn commtest` on 2026-11-23:
-
-- **Every API in the list below exists**, including the `BN_CHAT_MSG_ADDON` event. The prefix registers with result 0 (success).
-- `WOW_PROJECT_ID` is 18, and all 6 Battle.net friends in WoW report project 18 too.
-- Battle.net friend info gives the character name but `realmName` is nil. Not a problem for sending (it uses the game account id), but friend checks must not rely on the realm from there.
-- 2 KB whisper to yourself: 9 chunks, arrived intact (with 2-byte characters) after 5.2 s.
-- Burst of 30 unthrottled whispers to yourself: all 30 accepted, none refused, all arrived. The real limit for messages to other players is still unknown, so the rate stays at 5 burst + 1/s.
-- **Still to test with a second person:** guild, whisper to someone else, Battle.net.
-
-Phase 2 adds `/gn apicheck`, which prints whether each of these exists:
-
-- `C_ChatInfo.RegisterAddonMessagePrefix`, `C_ChatInfo.SendAddonMessage` (guild, whisper)
-- `BNSendGameData`, the `BN_CHAT_MSG_ADDON` event, and the Battle.net friend info functions (`C_BattleNet.GetFriendAccountInfo` or the older `BNGetFriendInfo`)
-- `GetGuildRosterInfo`, `C_GuildInfo.GuildRoster`, `C_FriendList`
-
-A function that exists can still be blocked, so `/gn commtest` then sends a real test payload to a guildmate, a whisper target and a Battle.net friend. It needs a second person (or a second account) running the addon.
-
-Also measured with `commtest`: real rate limits, and whether messages are blocked in instances, battlegrounds or combat.
-
-## 13. Testing
-
-- **In game:** two players in the same guild and on each other's friends lists. Scenarios: both online, one offline while the other edits, removals, voting cases from section 7, leaving the guild, unfriending, alts on the same account, a large list (500+).
-- **Outside the game:** encoding, revisions and voting are plain Lua and could be tested with a Lua 5.1 interpreter (not installed yet) and a small `tests/` folder that `release.ps1` never ships.
+- No realms: characters are "First Second" (one ruleset of 4, layers instead of realms). Keys are "First-Second".
+- Name formats: `UnitFullName` returns first and second name separately, addon message senders and guild roster names come as "First Second", Battle.net `characterName` is "First Second" with `realmName` nil. `GetNormalizedRealmName()` is empty. `ns.KeyFromFullName` turns all of them into "First-Second".
+- All needed APIs exist: `C_ChatInfo` addon messages, `BNSendGameData` and `BN_CHAT_MSG_ADDON`, `C_BattleNet`, `C_FriendList`, guild roster. `WOW_PROJECT_ID` is 18.
+- Rate: 30 unthrottled whispers to another player all arrived. Current limit 10 burst + 2/s.
