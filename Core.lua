@@ -16,6 +16,7 @@ ns.STYLES = {
     toxic = {
         code       = "t",
         label      = "Toxic",
+        voteWeight = 4, -- shared marks: each vote counts this much (docs/sync-plan.md, section 7)
         menuColor  = "e8204f",
         text       = { 0.91, 0.13, 0.31 }, -- crimson name
         glow       = { 0.72, 0.08, 0.90 }, -- venom purple glow
@@ -26,6 +27,7 @@ ns.STYLES = {
     aggressive = {
         code       = "a",
         label      = "Aggressive",
+        voteWeight = 2,
         menuColor  = "ff4a1a",
         text       = { 1.00, 0.29, 0.10 },
         glow       = { 1.00, 0.22, 0.04 },
@@ -36,6 +38,7 @@ ns.STYLES = {
     friendly = {
         code       = "f",
         label      = "Friendly",
+        voteWeight = 1,
         menuColor  = "b8f5b0",
         text       = { 0.72, 0.96, 0.69 }, -- pale green
         glow       = { 0.45, 0.95, 0.40 },
@@ -85,6 +88,8 @@ ns.DEFAULTS = {
     -- owner: random id of this install, so all characters on the account count as one peer.
     -- rev: raised by 1 on every change. prunedUpTo: highest rev of an expired tombstone.
     sync = { rev = 0, prunedUpTo = 0 },
+    -- Copies of other players' lists, by owner id. Managed by Peers.lua.
+    peers = {},
     settings = {
         glowIntensity = 0.85, -- 0..1
         glowSize      = 1.3,  -- multiplier
@@ -92,6 +97,8 @@ ns.DEFAULTS = {
         pulseSpeed    = 0.75, -- pulses per second, 0 = off
         showIcon      = true,
         showMinimap   = true,
+        -- sync (docs/sync-plan.md). Off while sync is being tested: /gn sync on
+        syncGuild     = false,
         -- target / focus frame
         targetTint    = true,  -- name bar color
         targetName    = true,  -- name color + glow
@@ -164,7 +171,14 @@ function ns.KeyForUnit(unit)
 end
 
 function ns.PlayerKey()
-    return ns.MakeKey(UnitName("player"))
+    return ns.MakeKey(UnitFullName("player"))
+end
+
+-- Full names from the game: "Name-Realm" or, on WoW Forever, "First Second" (a space where
+-- keys have a dash). Both become the same key. nil for secret or empty values.
+function ns.KeyFromFullName(full)
+    if full == nil or issecret(full) or full == "" then return end
+    return ns.MakeKey(ns.SplitKey((strtrim(full):gsub("%s+", "-", 1))))
 end
 
 -- isPlayerMenu: the menu tag itself guarantees the unit is another player (party, enemy player...).
@@ -196,12 +210,12 @@ function ns.SplitKey(key)
     return name or key, realm
 end
 
--- Hand-typed "name" or "name-realm" -> key, or nil + error message
+-- Hand-typed "name", "name-realm" or "first second" -> key, or nil + error message
 function ns.ParseInputName(text)
     text = strtrim(text or "")
     if text == "" then return nil, "type a player name first" end
 
-    local name, realm = text:match("^([^%-]+)%-(.+)$")
+    local name, realm = text:match("^([^%s%-]+)[%s%-]+(.+)$")
     name = strtrim(name or text)
     if name:find("[%s%d%p]") then return nil, "'" .. name .. "' is not a valid player name" end
     -- WoW names: first letter upper, rest lower (string.upper/lower only touch ASCII)

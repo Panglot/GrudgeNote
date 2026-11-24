@@ -1,6 +1,6 @@
 # Synced lists: implementation plan
 
-Status: **phase 1 done** (revisions and owner ID, tested in game), **phase 2 done solo** (`Comm.lua`, `CommTest.lua`; tests with a second person still open, section 12). Not released yet. Import/export (v0.4.0) is done.
+Status: phases 1 and 2 **done and tested** with a second player (0.6.0-beta1). **Phase 3 written** (`Peers.lua`, `Sync.lua`, Shared view), waiting for in-game tests. Import/export (v0.4.0) is done.
 
 ## 1. Goal
 
@@ -23,6 +23,8 @@ Non-goals: syncing settings, editing other people's lists, any server or website
 | 4 | Someone leaves the guild or isn't your friend anymore | Their copy is **deleted**. |
 | 5 | Settings | One switch per channel ("Sync with guild", "Sync with friends") that both sends and receives, plus **"Show shared marks"** to hide received marks without turning sync off. |
 | 6 | Friends | In-game friends over whispers. Battle.net friends if the API exists on WoW Forever (section 12). |
+| 7 | Sync on or off by default | **Off while testing** (`/gn sync on`). **On by default** for the release, with switches in the options to turn it off. |
+| 8 | When can testers see shared marks | A read-only **Shared view in the list window** comes with phase 3, so guild sync can be checked without chat output. |
 
 ## 3. Core idea: one copy per owner
 
@@ -81,7 +83,7 @@ GrudgeNoteDB = {
       marks   = { ["Bob-Realm"] = "toxic", ... }, -- current marks only
     },
   },
-  settings = { ..., syncGuild = true, syncFriends = true, showShared = true },
+  settings = { ..., syncGuild = false, syncFriends = true, showShared = true }, -- syncGuild: true for the release
 }
 ```
 
@@ -186,8 +188,8 @@ Each phase ends in a release that works on its own.
 |---|---|---|
 | 1 (done) | Revisions, owner ID, one change path, migration. No visible change. | Everything works as before, saved data has revisions |
 | 2 | `Comm.lua`, `/gn apicheck`, `/gn commtest` | Two clients exchange a 2 KB payload intact while throttling, and the API questions in section 12 are answered |
-| 3 | Guild sync: `Peers`, `Sync`, pruning, `/gn sync` | Two guildmates' copies match after changes made while one was offline, removals included |
-| 4 | Display: shared styles, voting, tooltip, Shared tab, settings | Shared marks show correctly and can be hidden |
+| 3 | Guild sync: `Peers`, `Sync`, pruning, `/gn sync on/off/now`, read-only Shared view in the list window (with voting and a who-marked tooltip) | Two guildmates' copies match after changes made while one was offline, removals included |
+| 4 | Display: shared styles on nameplates and frames, tooltip, settings, sync on by default | Shared marks show correctly and can be hidden |
 | 5 | Friends: in-game, then Battle.net if available | Two friends see each other's marks |
 | 6 | Relaying (section 11) | A player gets an offline peer's changes from someone else |
 

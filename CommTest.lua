@@ -84,6 +84,22 @@ function ns.ApiCheck()
         .. " (result " .. tostring(Comm.prefixResult) .. ")")
     ns.Print("BN_CHAT_MSG_ADDON event: " .. Yes(Comm.bnetReceive))
     ns.Print("in a guild: " .. Yes(IsInGuild()))
+    -- Name formats: sync matches senders against these, so they must all become the same key
+    local function Names(...)
+        local parts = {}
+        for i = 1, select("#", ...) do parts[i] = ns.issecret((select(i, ...))) and "<secret>" or tostring((select(i, ...))) end
+        return table.concat(parts, " | ")
+    end
+    ns.Print("UnitName / UnitFullName: " .. Names(UnitName("player")) .. " / " .. Names(UnitFullName("player")))
+    ns.Print("GetNormalizedRealmName: " .. Names(GetNormalizedRealmName()) .. ", your key: " .. tostring(ns.PlayerKey()))
+    if IsInGuild() and GetNumGuildMembers and GetNumGuildMembers() > 0 then
+        local raw = GetGuildRosterInfo(1)
+        ns.Print("guild roster name: " .. Names(raw) .. " -> " .. tostring(ns.KeyFromFullName(raw)))
+    end
+    local friend = C_FriendList and C_FriendList.GetFriendInfoByIndex and C_FriendList.GetFriendInfoByIndex(1)
+    if friend then
+        ns.Print("friends list name: " .. Names(friend.name) .. " -> " .. tostring(ns.KeyFromFullName(friend.name)))
+    end
     ns.Print("this client's WOW_PROJECT_ID: " .. tostring(WOW_PROJECT_ID))
     local friends = SafeBNetFriends()
     ns.Print("Battle.net friends in WoW: " .. #friends)

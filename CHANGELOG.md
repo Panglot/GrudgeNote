@@ -2,6 +2,15 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## 0.6.0-beta2 (beta, for testers)
+
+Second test version: guild sync. Off by default, turn it on with /gn sync on. Your own lists are never changed by sync: other players' marks are kept separately.
+
+- Guild sync: everyone with sync on shares their own list with the guild. Changes go out right away, and players who were offline catch up at login.
+- List window: "Shared lists" button shows marks from guildmates' lists. Hover a player to see who marked them. When people disagree, the votes are weighted (Toxic 4, Aggressive 2, Friendly 1).
+- /gn sync shows the sync status, /gn sync on | off turns it on or off, /gn sync now asks the guild for updates.
+- Player names can be typed with a space ("First Second") as well as a dash.
+
 ## 0.6.0-beta1 (beta, for testers)
 
 Test version for the coming list sync with guild and friends. Your own lists are not sent, shared or changed by this version.

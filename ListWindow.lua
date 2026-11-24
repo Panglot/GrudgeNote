@@ -1,4 +1,7 @@
--- Window with one column per mark kind: add-by-name input + scrollable list with remove buttons.
+-- Window with one column per mark kind. Two views:
+--   mine:   your own list, with an add-by-name input and remove buttons
+--   shared: marks from other players' synced lists (Peers), read-only, with who marked
+--           them in the row tooltip
 
 local _, ns = ...
 local W = ns.Widgets
@@ -9,6 +12,21 @@ local HEIGHT = 420
 local REMOVE_TEXTURE = "Interface\\Buttons\\UI-StopButton"
 
 local window
+local mode = "mine" -- or "shared"
+
+-- Tooltip for a shared mark: one line per kind with who marked it, worst kind first
+local function ShowVotes(owner, s)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    GameTooltip:SetText(s.key, 1, 1, 1)
+    for _, kind in ipairs(ns.KIND_ORDER) do
+        local names = s.votes[kind]
+        if names then
+            GameTooltip:AddLine(ns.ColoredLabel(ns.STYLES[kind]) .. ": " .. table.concat(names, ", "),
+                1, 1, 1, true)
+        end
+    end
+    GameTooltip:Show()
+end
 
 ---------------------------------------------------------------------------
 -- Rows
@@ -37,6 +55,7 @@ local function CreateRow(col, index)
     row.text:SetWordWrap(false)
 
     local remove = CreateFrame("Button", nil, row)
+    row.remove = remove
     remove:SetSize(14, 14)
     remove:SetPoint("RIGHT", -4, 0)
     remove:SetNormalTexture(REMOVE_TEXTURE)
@@ -55,30 +74,48 @@ local function CreateRow(col, index)
         GameTooltip:Hide()
     end)
 
-    row:SetScript("OnEnter", function() hover:Show() end)
-    row:SetScript("OnLeave", function() hover:Hide() end)
+    row:SetScript("OnEnter", function(self)
+        hover:Show()
+        if self.shared then ShowVotes(self, self.shared) end
+    end)
+    row:SetScript("OnLeave", function()
+        hover:Hide()
+        GameTooltip:Hide()
+    end)
     return row
 end
 
 ---------------------------------------------------------------------------
 -- Columns
 ---------------------------------------------------------------------------
+local EMPTY_TEXT = {
+    mine   = "No players yet.\nRight-click a player to mark them.",
+    shared = "No shared marks yet.\nGuild sync: /gn sync on",
+}
+
 local function RefreshColumn(col)
-    local keys = ns.GetSortedKeys(col.kind)
-    for i, key in ipairs(keys) do
+    local shared = mode == "shared"
+    local items = shared and ns.Peers.GetSortedShared(col.kind) or ns.GetSortedKeys(col.kind)
+    for i, item in ipairs(items) do
         local row = col.rows[i] or CreateRow(col, i)
         col.rows[i] = row
-        row.key = key
-        row.text:SetText(FormatKey(key))
+        row.shared = shared and item or nil
+        row.key = shared and item.key or item
+        row.text:SetText(FormatKey(row.key))
+        row.remove:SetShown(not shared)
         row:Show()
     end
-    for i = #keys + 1, #col.rows do
-        col.rows[i].key = nil
+    for i = #items + 1, #col.rows do
+        col.rows[i].key, col.rows[i].shared = nil, nil
         col.rows[i]:Hide()
     end
-    col.content:SetHeight(math.max(1, #keys * ROW_H))
-    col.header:SetText(("%s |cffb0b0b0(%d)|r"):format(ns.STYLES[col.kind].label, #keys))
-    col.empty:SetShown(#keys == 0)
+    col.content:SetHeight(math.max(1, #items * ROW_H))
+    col.header:SetText(("%s%s |cffb0b0b0(%d)|r"):format(shared and "Shared " or "",
+        ns.STYLES[col.kind].label, #items))
+    col.empty:SetText(EMPTY_TEXT[mode])
+    col.empty:SetShown(#items == 0)
+    col.input:SetShown(not shared)
+    col.add:SetShown(not shared)
 end
 
 local function CreateColumn(parent, kind, index)
@@ -99,10 +136,12 @@ local function CreateColumn(parent, kind, index)
         ns.SetMark(key, kind)
         input:SetText("")
     end
-    input = W.Input(col, COL_W - 66, "Name or Name-Realm", Submit)
+    input = W.Input(col, COL_W - 66, "First Second", Submit)
+    col.input = input
     input:SetPoint("TOPLEFT", col.header, "BOTTOMLEFT", 6, -10)
     local add = W.Button(col, "Add", 54, Submit)
     add:SetPoint("LEFT", input, "RIGHT", 6, 0)
+    col.add = add
 
     local listBg = col:CreateTexture(nil, "BACKGROUND")
     listBg:SetColorTexture(0, 0, 0, 0.35)
@@ -119,7 +158,6 @@ local function CreateColumn(parent, kind, index)
 
     col.empty = col:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     col.empty:SetPoint("TOP", listBg, "TOP", 0, -14)
-    col.empty:SetText("No players yet.\nRight-click a player to mark them.")
 
     return col
 end
@@ -129,6 +167,8 @@ end
 ---------------------------------------------------------------------------
 local function Refresh()
     if not window or not window:IsShown() then return end
+    window.title:SetText(mode == "shared" and "Grudge Note: shared lists" or "Grudge Note")
+    window.toggle:SetText(mode == "shared" and "My lists" or "Shared lists")
     for _, col in ipairs(window.columns) do RefreshColumn(col) end
 end
 
@@ -148,9 +188,8 @@ local function CreateWindow()
     f:Hide()
     tinsert(UISpecialFrames, f:GetName()) -- Escape closes it
 
-    local title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    title:SetPoint("TOP", 0, -5)
-    title:SetText("Grudge Note")
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f.title:SetPoint("TOP", 0, -5)
 
     f.columns = {}
     for i, kind in ipairs(ns.KIND_ORDER) do
@@ -165,6 +204,12 @@ local function CreateWindow()
     local export = W.Button(f, "Export", 90, function() ns.OpenExport() end)
     export:SetPoint("LEFT", import, "RIGHT", 6, 0)
 
+    f.toggle = W.Button(f, "Shared lists", 110, function()
+        mode = mode == "shared" and "mine" or "shared"
+        Refresh()
+    end)
+    f.toggle:SetPoint("BOTTOM", 0, 12)
+
     f:SetScript("OnShow", Refresh)
     return f
 end
@@ -176,3 +221,4 @@ function ns.ToggleListWindow()
 end
 
 ns.On("MARKS_CHANGED", Refresh)
+ns.On("PEERS_CHANGED", Refresh)

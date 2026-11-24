@@ -1,0 +1,147 @@
+-- Peers: copies of other players' lists (docs/sync-plan.md, sections 3 and 7).
+--
+-- Each copy belongs to one owner (a random id per install, so alts count once) and only
+-- that owner changes it. Copies are replaced or patched, never merged with each other,
+-- and never touch the personal list.
+--
+-- Saved as GrudgeNoteDB.peers[owner] = {
+--   name  = "First-Second",   -- character that last sent this list (shown in the UI)
+--   rev   = 17,               -- the owner's list revision this copy matches
+--   via   = { guild = true }, -- channels we got it through; none left = copy deleted
+--   seen  = <server time>,
+--   marks = { [lower key] = { key = "First-Second", kind = "toxic" } },
+-- }
+--
+-- Fires "PEERS_CHANGED" whenever shared marks may have changed.
+
+local _, ns = ...
+local Peers = {}
+ns.Peers = Peers
+
+local MAX_MARKS = 5000 -- per copy: protects saved data from a broken or hostile sender
+local Now = GetServerTime or time
+
+-- lower key -> { key, kind, votes = { [kind] = { names } } }; rebuilt on demand
+local shared
+
+local function All() return ns.db.peers end
+
+local function Changed()
+    shared = nil
+    ns.Fire("PEERS_CHANGED")
+end
+
+function Peers.IsValidOwner(owner)
+    return type(owner) == "string" and owner:match("^%x%x%x%x%x%x%x%x$") ~= nil
+end
+
+function Peers.Get(owner) return All()[owner] end
+
+-- for owner, copy in Peers.Each() do ... end
+function Peers.Each() return pairs(All()) end
+
+function Peers.Count()
+    local n = 0
+    for _ in pairs(All()) do n = n + 1 end
+    return n
+end
+
+function Peers.CountMarks(copy)
+    local n = 0
+    for _ in pairs(copy.marks) do n = n + 1 end
+    return n
+end
+
+-- Applies a list or changes from `owner`, received from character `name` on `channel`.
+--   entries: { { key, kind } } (kind nil = removed)
+--   full:    the entries are the whole list, replace the copy
+--   since:   (not full) the revision the changes start from
+-- Returns false when the changes don't connect to our copy: the caller should ask again.
+function Peers.Apply(owner, name, channel, rev, since, full, entries)
+    local copy = All()[owner]
+    if not full then
+        if not copy or copy.rev < since then return false end
+        if copy.rev >= rev then return true end -- nothing new
+    end
+    if not copy then
+        copy = { marks = {}, via = {} }
+        All()[owner] = copy
+    end
+    if full then wipe(copy.marks) end
+    for _, e in ipairs(entries) do
+        copy.marks[e.key:lower()] = e.kind and { key = e.key, kind = e.kind } or nil
+    end
+    copy.rev, copy.name, copy.seen = rev, name, Now()
+    copy.via[channel] = true
+    if Peers.CountMarks(copy) > MAX_MARKS then All()[owner] = nil end
+    Changed()
+    return true
+end
+
+-- Clears `channel` from every copy for which keep(copy) is false. Copies with no channel
+-- left are deleted. keep = nil drops the channel from all copies.
+function Peers.Prune(channel, keep)
+    local changed = false
+    for owner, copy in pairs(All()) do
+        if copy.via[channel] and not (keep and keep(copy)) then
+            copy.via[channel] = nil
+            if not next(copy.via) then All()[owner] = nil end
+            changed = true
+        end
+    end
+    if changed then Changed() end
+end
+
+---------------------------------------------------------------------------
+-- Shared marks: all copies combined by weighted vote
+---------------------------------------------------------------------------
+
+-- votes: { [kind] = { names } } -> winning kind. Each vote counts its kind's voteWeight
+-- (ns.STYLES); the highest total wins and a tie goes to the better kind.
+function Peers.Vote(votes)
+    local best, bestTotal
+    for _, kind in ipairs(ns.KIND_ORDER) do -- worst first, so ">=" lets the better kind win ties
+        local names = votes[kind]
+        if names then
+            local total = #names * (ns.STYLES[kind].voteWeight or 1)
+            if not bestTotal or total >= bestTotal then best, bestTotal = kind, total end
+        end
+    end
+    return best
+end
+
+local function Rebuild()
+    shared = {}
+    for _, copy in pairs(All()) do
+        for lower, m in pairs(copy.marks) do
+            if ns.STYLES[m.kind] then
+                local s = shared[lower]
+                if not s then
+                    s = { key = m.key, votes = {} }
+                    shared[lower] = s
+                end
+                s.votes[m.kind] = s.votes[m.kind] or {}
+                table.insert(s.votes[m.kind], copy.name or "?")
+            end
+        end
+    end
+    for _, s in pairs(shared) do s.kind = Peers.Vote(s.votes) end
+end
+
+-- -> { key, kind, votes } or nil
+function Peers.GetShared(key)
+    if not key then return end
+    if not shared then Rebuild() end
+    return shared[key:lower()]
+end
+
+-- Shared marks whose vote result is `kind`, sorted by name
+function Peers.GetSortedShared(kind)
+    if not shared then Rebuild() end
+    local list = {}
+    for _, s in pairs(shared) do
+        if s.kind == kind then list[#list + 1] = s end
+    end
+    table.sort(list, function(a, b) return a.key:lower() < b.key:lower() end)
+    return list
+end

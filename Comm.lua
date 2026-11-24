@@ -23,8 +23,9 @@ local REASSEMBLY_TIMEOUT = 30           -- seconds to wait for the missing chunk
 local MAX_PARTIAL        = 50           -- unfinished incoming messages kept at once
 
 -- Token bucket: up to `burst` messages at once, then `perSecond` sustained.
--- Conservative defaults; the real server limits are measured with /gn commtest burst.
-local rate = { burst = 5, perSecond = 1 }
+-- In-game tests (0.6.0-beta1): 30 unthrottled messages to another player all arrived,
+-- so this leaves plenty of headroom.
+local rate = { burst = 10, perSecond = 2 }
 
 local issecret = ns.issecret
 local SendAddon = C_ChatInfo and C_ChatInfo.SendAddonMessage or SendAddonMessage
@@ -214,14 +215,11 @@ local function OnChunk(text, sender, dist)
     end
 end
 
-local function SenderKey(sender)
-    return ns.MakeKey(ns.SplitKey(sender))
-end
-
 ns.OnGameEvent("CHAT_MSG_ADDON", function(prefix, text, channel, sender)
     if issecret(prefix) or issecret(text) or issecret(sender) or issecret(channel) then return end
     if prefix ~= PREFIX or not sender then return end
-    local key = SenderKey(sender)
+    local key = ns.KeyFromFullName(sender) -- WoW Forever reports "First Second"
+    if not key then return end
     -- Our own guild messages come back to us. Whispers to ourselves are kept (commtest).
     if channel ~= "WHISPER" and key == ns.PlayerKey() then return end
     OnChunk(text, key, channel)

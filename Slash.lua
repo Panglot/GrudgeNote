@@ -19,6 +19,7 @@ local function PrintHelp()
         .. " | remove  - mark / unmark your target")
     ns.Print("/gn list  - print all marks | /gn config  - settings")
     ns.Print("/gn export | /gn import  - share lists as text")
+    ns.Print("/gn sync  - guild sync status | /gn sync on | off | now")
 end
 
 -- short aliases for kinds: first letter and full name
@@ -40,6 +41,14 @@ SlashCmdList.GRUDGENOTE = function(msg)
     if arg == "help" then PrintHelp() return end
     if arg == "debug" then ns.DebugUnit("target") return end
     if arg == "apicheck" then ns.ApiCheck() return end
+    if arg == "sync" then
+        local sub = (msg or ""):lower():match("^%s*%S*%s*(%S*)")
+        if sub == "on" then ns.Sync.SetGuild(true)
+        elseif sub == "off" then ns.Sync.SetGuild(false)
+        elseif sub == "now" then ns.Sync.Now()
+        else ns.Sync.PrintStatus() end
+        return
+    end
     if arg == "commtest" then
         ns.CommTest((msg or ""):match("^%s*%S*%s*(.-)%s*$")) -- keep the case of names
         return
