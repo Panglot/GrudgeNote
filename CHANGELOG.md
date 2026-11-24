@@ -2,11 +2,13 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
-## Unreleased
+## 0.6.0-beta1 (beta, for testers)
 
-- Groundwork for syncing lists with guild and friends (coming in a later version). Saved marks now carry revision numbers. Nothing changes in game.
+Test version for the coming list sync with guild and friends. Your own lists are not sent, shared or changed by this version.
+
+- Groundwork for sync: saved marks now carry revision numbers. Nothing changes in game.
 - Import with Replace no longer resets the date of players whose mark stays the same.
-- Test commands for the coming sync: /gn apicheck and /gn commtest (both players need Grudge Note).
+- Test commands (both players need this version): /gn apicheck shows what the game supports, /gn commtest guild | whisper <Name> | bnet <BattleTag> sends a test message, /gn commtest burst ... tests how many messages get through at once.
 
 ## 0.5.0
 
