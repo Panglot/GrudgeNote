@@ -42,6 +42,24 @@ local SECTIONS = {
         },
     },
     {
+        title = "Sharing",
+        note = "Guild sync shares your own lists with guildmates who also run Grudge Note.",
+        items = {
+            { type = "choice", key = "tooltipMode", label = "Player tooltip", choices = {
+                { value = "who", label = "Kind + who",
+                  tooltip = "Toxic, or Shared Aggressive (Niko +2) for marks from other players." },
+                { value = "kind", label = "Kind only", tooltip = "Toxic, or Shared Aggressive." },
+                { value = "full", label = "Full breakdown",
+                  tooltip = "Your mark plus every shared mark with all the names." },
+                { value = "off", label = "Off", tooltip = "No line in the tooltip." },
+            } },
+            { type = "checkbox", key = "syncGuild", label = "Sync with guild",
+              tooltip = "Share your lists with your guild and see theirs. Same as /gn sync on | off." },
+            { type = "checkbox", key = "showShared", label = "Show shared marks",
+              tooltip = "Show marks from other players' lists. Turn off to see only your own." },
+        },
+    },
+    {
         title = "General",
         items = {
             { type = "checkbox", key = "showMinimap", label = "Show minimap button",
@@ -56,19 +74,28 @@ local DESCRIPTION = table.concat({
     "",
     "|cffffd100How to mark|r",
     "  - Right-click a player (target, party, raid, friends list, chat name) and pick a mark.",
-    "  - Or open the lists from the minimap button and type a name (Name or Name-Realm).",
+    "  - Or open the lists from the minimap button and type a name (First Second).",
     "  - Slash: /gn (lists), " .. ns.FormatKinds(function(_, k) return "/gn " .. k:sub(1, 1) end, ", ")
         .. ", /gn remove (current target), /gn list, /gn config",
     "",
     "|cffffd100Sharing|r",
     "  - Export in the list window gives a text string; send it to friends or your guild.",
     "  - Import pastes one in: Merge adds to your lists, Replace swaps them out.",
+    "  - Guild sync (below) shares lists automatically. Marks from others show up as Shared.",
     "",
     "|cff808080In combat or instances the game may hide player names from addons. Marks show up",
     "again once the name is readable.|r",
 }, "\n")
 
-local COL_W, SLIDER_H, CHECK_H = 320, 58, 30
+local COL_W, SLIDER_H, CHECK_H, CHOICE_H = 320, 58, 30, 52
+
+-- Control types: factory, columns per row, row height, x offset
+local CONTROLS = {
+    slider   = { make = W.Slider,   columns = 2, height = SLIDER_H, x = 4 },
+    choice   = { make = W.Choice,   columns = 1, height = CHOICE_H, x = 0 },
+    checkbox = { make = W.Checkbox, columns = 2, height = CHECK_H,  x = 0 },
+}
+local CONTROL_ORDER = { "slider", "choice", "checkbox" } -- order within a section
 local CONTENT_W = 640
 
 local panel = CreateFrame("Frame")
@@ -84,20 +111,20 @@ local function RefreshWidgets()
     for _, w in ipairs(widgets) do w:Refresh() end
 end
 
--- Places one item type of a section in a 2-column grid starting at yOffset (below header).
-local function PlaceGrid(parent, header, items, kind, yOffset, rowHeight)
+-- Places one control type of a section in a grid starting at yOffset (below header).
+local function PlaceGrid(parent, header, items, kind, yOffset)
+    local c = CONTROLS[kind]
     local n = 0
     for _, item in ipairs(items) do
         if item.type == kind then
-            local w = kind == "slider" and W.Slider(parent, item) or W.Checkbox(parent, item)
-            local col, row = n % 2, math.floor(n / 2)
-            w:SetPoint("TOPLEFT", header, "TOPLEFT", (kind == "slider" and 4 or 0) + col * COL_W,
-                yOffset - row * rowHeight)
+            local w = c.make(parent, item)
+            local col, row = n % c.columns, math.floor(n / c.columns)
+            w:SetPoint("TOPLEFT", header, "TOPLEFT", c.x + col * COL_W, yOffset - row * c.height)
             widgets[#widgets + 1] = w
             n = n + 1
         end
     end
-    return yOffset - math.ceil(n / 2) * rowHeight
+    return yOffset - math.ceil(n / c.columns) * c.height
 end
 
 -- Returns the section header and the section's height
@@ -111,8 +138,9 @@ local function BuildSection(parent, section)
         note:SetText(section.note)
         y = y - 14
     end
-    y = PlaceGrid(parent, header, section.items, "slider", y, SLIDER_H)
-    y = PlaceGrid(parent, header, section.items, "checkbox", y, CHECK_H)
+    for _, kind in ipairs(CONTROL_ORDER) do
+        y = PlaceGrid(parent, header, section.items, kind, y)
+    end
     return header, -y
 end
 

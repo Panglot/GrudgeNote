@@ -138,6 +138,8 @@ ns.DEFAULTS = {
         showMinimap   = true,
         -- sync (docs/sync-plan.md). Off while sync is being tested: /gn sync on
         syncGuild     = false,
+        showShared    = true,  -- show marks from other players' lists
+        tooltipMode   = "who", -- player tooltip line: "who", "kind", "full" or "off" (Tooltip.lua)
         previewSharedColors = false, -- test switch: /gn previewshared
         -- target / focus frame
         targetTint    = true,  -- name bar color

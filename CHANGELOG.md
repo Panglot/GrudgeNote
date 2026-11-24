@@ -4,6 +4,8 @@ Paste the section for a release into the CurseForge changelog field when uploadi
 
 ## Unreleased (0.6.0-beta3 was not uploaded, its fixes ship with phase 4)
 
+- Player tooltips show the mark: "Toxic", or "Shared Aggressive (Niko +2)" for marks from other players. Options > Sharing: Kind + who, Kind only, Full breakdown or Off.
+- Options have a new Sharing section: sync with guild, show shared marks, tooltip style.
 - Shared marks get their own colors: magenta Toxic, coral Aggressive, teal Friendly. Shown in the list window's Shared view (nameplates follow).
 - Toxic marks glow pure red instead of purple, and Aggressive glows more orange, so the two are easy to tell apart (nameplates, target and focus frames).
 - Fixed: shared lists were sometimes gone after logging in and had to be fetched again. They now stay saved, and only the changes made while you were offline are fetched.

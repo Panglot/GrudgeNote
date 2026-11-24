@@ -117,6 +117,51 @@ function W.Checkbox(parent, opts)
     return cb
 end
 
+-- Row of options bound to a setting, exactly one selected (radio buttons).
+-- opts: label, key, choices = { { value, label, tooltip }, ... }, width (per option)
+function W.Choice(parent, opts)
+    local holder = CreateFrame("Frame", nil, parent)
+    local optW = opts.width or 150
+    holder:SetSize(optW * #opts.choices, 50)
+
+    local label = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    label:SetPoint("TOPLEFT", 4, 0)
+    label:SetText(opts.label)
+
+    local buttons = {}
+    for i, choice in ipairs(opts.choices) do
+        local cb = CreateFrame("CheckButton", nil, holder, "UICheckButtonTemplate")
+        cb:SetSize(24, 24)
+        cb:SetPoint("TOPLEFT", (i - 1) * optW, -18)
+        if cb.Text then cb.Text:Hide() end
+        local text = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        text:SetPoint("LEFT", cb, "RIGHT", 2, 1)
+        text:SetText(choice.label)
+        cb:SetScript("OnClick", function()
+            ns.SetSetting(opts.key, choice.value)
+            holder:Refresh()
+        end)
+        if choice.tooltip then
+            cb:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(choice.label, 1, 1, 1)
+                GameTooltip:AddLine(choice.tooltip, nil, nil, nil, true)
+                GameTooltip:Show()
+            end)
+            cb:SetScript("OnLeave", GameTooltip_Hide)
+        end
+        cb.value = choice.value
+        buttons[i] = cb
+    end
+
+    function holder:Refresh()
+        local current = ns.GetSetting(opts.key)
+        for _, cb in ipairs(buttons) do cb:SetChecked(cb.value == current) end
+    end
+
+    return holder
+end
+
 -- Single-line input with grey placeholder text. onSubmit(text) on Enter.
 function W.Input(parent, width, placeholder, onSubmit)
     local box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")

@@ -22,6 +22,7 @@ Share.lua
 ShareDialog.lua
 ListWindow.lua
 MinimapButton.lua
+Tooltip.lua
 Options.lua
 Debug.lua
 CommTest.lua
