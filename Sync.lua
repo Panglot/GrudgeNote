@@ -34,29 +34,42 @@ end
 ---------------------------------------------------------------------------
 -- Guild roster: whispers are only accepted from guildmates
 ---------------------------------------------------------------------------
-local roster, rosterLoaded, inGuild = {}, false, false
+local roster, rosterLoaded, rosterComplete, inGuild = {}, false, false, false
+local LEAVE_CONFIRM = 10 -- seconds "not in a guild" must last before copies are dropped
 
 local function IsGuildmate(key)
     return key ~= nil and roster[key:lower()] == true
 end
 
-local function PruneGuildCopies()
-    if not ns.GetSetting("syncGuild") or not IsInGuild() then
-        Peers.Prune(CHANNEL) -- sync off or no guild: drop every guild copy
-    elseif rosterLoaded then
-        Peers.Prune(CHANNEL, function(copy) return IsGuildmate(copy.name) end)
+-- Copies are saved and must survive logout, so they're only dropped for a confirmed reason.
+-- Each drop is printed so testers can see why a shared list disappeared.
+local function Drop(keep, reason)
+    for _, copy in ipairs(Peers.Prune(CHANNEL, keep)) do
+        ns.Print(("sync: removed %s's shared list (%s)"):format(tostring(copy.name), reason))
     end
+end
+
+-- Guildmates who left: only judged on a roster that lists every member, since the game
+-- can hand out a partial roster while it loads (anyone missing would look gone).
+local function DropLeftGuildmates()
+    if not ns.GetSetting("syncGuild") or not rosterComplete or not IsInGuild() then return end
+    Drop(function(copy) return IsGuildmate(copy.name) end, "not in your guild anymore")
 end
 
 local function RebuildRoster()
     local total = GetNumGuildMembers and GetNumGuildMembers() or 0
     if ns.issecret(total) or total == 0 then return end -- not loaded yet
     wipe(roster)
+    local found = 0
     for i = 1, total do
         local key = ns.KeyFromFullName((GetGuildRosterInfo(i)))
-        if key then roster[key:lower()] = true end
+        if key then
+            roster[key:lower()] = true
+            found = found + 1
+        end
     end
     rosterLoaded = true
+    rosterComplete = found == total
 end
 
 local function RequestRoster()
@@ -214,7 +227,7 @@ ns.On("SETTINGS_CHANGED", function(key)
         RequestRoster()
         SendHello(true)
     else
-        PruneGuildCopies()
+        Drop(nil, "guild sync turned off")
     end
 end)
 
@@ -231,20 +244,24 @@ end)
 ns.OnGameEvent("GUILD_ROSTER_UPDATE", function()
     if not ns.db then return end
     RebuildRoster()
-    PruneGuildCopies()
+    DropLeftGuildmates()
 end)
 
+-- IsInGuild() can be false for a moment during loading screens and logout, so leaving
+-- only counts if it's still true LEAVE_CONFIRM seconds later (timers don't run after logout).
 ns.OnGameEvent("PLAYER_GUILD_UPDATE", function()
     if not ns.db then return end
     local now = IsInGuild()
     if now and not inGuild then
-        rosterLoaded = false
         RequestRoster()
         C_Timer.After(LOGIN_DELAY, function() SendHello(true) end)
     elseif not now and inGuild then
-        rosterLoaded = false
-        wipe(roster)
-        PruneGuildCopies()
+        C_Timer.After(LEAVE_CONFIRM, function()
+            if IsInGuild() then return end
+            rosterLoaded, rosterComplete = false, false
+            wipe(roster)
+            Drop(nil, "you left the guild")
+        end)
     end
     inGuild = now
 end)
@@ -274,9 +291,10 @@ function Sync.Now()
 end
 
 function Sync.PrintStatus()
-    ns.Print(("guild sync: %s, in a guild: %s, roster loaded: %s"):format(
+    ns.Print(("guild sync: %s, in a guild: %s, roster: %s"):format(
         ns.GetSetting("syncGuild") and "|cff40ff40on|r" or "|cffff5555off|r",
-        IsInGuild() and "yes" or "no", rosterLoaded and "yes" or "no"))
+        IsInGuild() and "yes" or "no",
+        not rosterLoaded and "not loaded" or rosterComplete and "complete" or "partial"))
     ns.Print(("your list: revision %d, owner id %s"):format(ns.GetRevision(), tostring(Owner())))
     local n = Peers.Count()
     ns.Print(n == 0 and "no shared lists yet" or (n .. " shared list" .. (n == 1 and "" or "s") .. ":"))

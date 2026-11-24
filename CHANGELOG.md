@@ -2,6 +2,11 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## 0.6.0-beta3 (beta, for testers)
+
+- Fixed: shared lists were sometimes gone after logging in and had to be fetched again. They now stay saved, and only the changes made while you were offline are fetched.
+- While testing, chat says when a shared list is removed and why (left the guild, sync turned off).
+
 ## 0.6.0-beta2 (beta, for testers)
 
 Second test version: guild sync. Off by default, turn it on with /gn sync on. Your own lists are never changed by sync: other players' marks are kept separately.

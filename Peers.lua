@@ -80,16 +80,21 @@ end
 
 -- Clears `channel` from every copy for which keep(copy) is false. Copies with no channel
 -- left are deleted. keep = nil drops the channel from all copies.
+-- Returns the deleted copies.
 function Peers.Prune(channel, keep)
-    local changed = false
+    local changed, deleted = false, {}
     for owner, copy in pairs(All()) do
         if copy.via[channel] and not (keep and keep(copy)) then
             copy.via[channel] = nil
-            if not next(copy.via) then All()[owner] = nil end
+            if not next(copy.via) then
+                All()[owner] = nil
+                deleted[#deleted + 1] = copy
+            end
             changed = true
         end
     end
     if changed then Changed() end
+    return deleted
 end
 
 ---------------------------------------------------------------------------
