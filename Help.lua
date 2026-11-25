@@ -26,8 +26,9 @@ local function Build()
             "- Remove a mark the same way, or with the X in the list window.",
         },
         {
-            Heading("Guild sync"),
-            "- Everyone in your guild who runs Grudge Note can share their own lists. Marks from "
+            Heading("Guild and friends sync"),
+            "- Everyone in your guild who runs Grudge Note can share their own lists, and so can "
+                .. "in-game and Battle.net friends on your faction who have you on their list too. Marks from "
                 .. "others show up as Shared, in their own colors: " .. sharedKinds .. ".",
             "- Your own lists are never changed by others, and your own mark always wins.",
             "- If several players marked someone differently, the votes are weighted: Toxic counts 4, "
@@ -36,7 +37,6 @@ local function Build()
                 .. "who marked it.",
             "- Changes arrive within seconds. If you were offline, you catch up a few seconds after logging in.",
             "- Turn it on or off, or hide shared marks, in the Sharing section of the options.",
-            "- Friends sync (outside your guild) comes in a later version.",
         },
         {
             Heading("Sharing as text"),

@@ -141,7 +141,7 @@ ns.DEFAULTS = {
         announceMarks = true,  -- chat line when you mark or unmark someone
         -- sync (docs/sync-plan.md). Only active once the sync popup was answered (SyncPrompt.lua)
         syncGuild     = true,
-        syncFriends   = true,  -- not used yet: friends sync comes later
+        syncFriends   = true,
         showShared    = true,  -- show marks from other players' lists
         tooltipMode   = "who", -- player tooltip line: "who", "kind", "full" or "off" (Tooltip.lua)
         previewSharedColors = false, -- test switch: /gn previewshared

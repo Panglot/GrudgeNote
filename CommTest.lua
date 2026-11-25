@@ -45,6 +45,7 @@ local function BNetWoWFriends()
                 character = g.characterName,
                 realm = g.realmName,
                 project = g.wowProjectID,
+                faction = g.factionName,
             }
         end
     end
@@ -105,9 +106,12 @@ function ns.ApiCheck()
     local friends = SafeBNetFriends()
     ns.Print("Battle.net friends in WoW: " .. #friends)
     for _, f in ipairs(friends) do
-        ns.Print(("  %s: %s-%s, project %s"):format(f.tag, tostring(f.character),
-            tostring(f.realm), tostring(f.project)))
+        ns.Print(("  %s: %s-%s, project %s, faction %s"):format(f.tag, tostring(f.character),
+            tostring(f.realm), tostring(f.project), tostring(f.faction)))
     end
+    ns.Print("your faction: " .. tostring((UnitFactionGroup("player"))))
+    ns.Print("online character friends (faction check):")
+    for _, line in ipairs(ns.Sync.Friends.DescribeFactions()) do ns.Print("  " .. line) end
 end
 
 ---------------------------------------------------------------------------

@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Grudge Note
-## Notes: Mark players Toxic, Aggressive or Friendly. Marked players stand out on nameplates, the target frame and tooltips. Sync your lists with your guild (friends sync coming soon).
+## Notes: Mark players Toxic, Aggressive or Friendly. Marked players stand out on nameplates, the target frame and tooltips. Sync your lists with your guild and friends.
 ## Author: Dobromir
-## Version: 0.6.0
+## Version: 0.7.0
 ## SavedVariables: GrudgeNoteDB
 ## OptionalDeps: PlayerMarks
 ## IconTexture: Interface\AddOns\GrudgeNote\Media\icon
@@ -13,6 +13,8 @@ Migration.lua
 Comm.lua
 Peers.lua
 Sync.lua
+SyncGuild.lua
+SyncFriends.lua
 Widgets.lua
 Visuals.lua
 Nameplates.lua

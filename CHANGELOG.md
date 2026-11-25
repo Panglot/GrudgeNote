@@ -2,6 +2,13 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## 0.7.0
+
+- **Friends sync.** Share your marks with in-game and Battle.net friends who use Grudge Note, the same way as with your guild. Only friends who have you on their list too, and only on your faction. A friend who is also in your guild is synced once, through the guild.
+- **Who to sync with** is asked once more, now that friends sync works. Sync pauses until you answer.
+- Options > Sharing has a new "Sync with friends" switch. /gn sync friends on | off.
+- A friend's shared list is removed when they are no longer on your friends list.
+
 ## 0.6.0
 
 - **Guild sync.** Share your marks with guildmates who use Grudge Note and see theirs. Changes arrive within seconds, and if you were offline you catch up a few seconds after logging in. Your own lists are never changed by others.

@@ -19,7 +19,8 @@ local function PrintHelp()
         .. " | remove  - mark / unmark your target")
     ns.Print("/gn list  - print all marks | /gn config  - settings")
     ns.Print("/gn export | /gn import  - share lists as text")
-    ns.Print("/gn sync  - guild sync status | /gn sync on | off | now")
+    ns.Print("/gn sync  - sync status | /gn sync on | off | now  (guild)")
+    ns.Print("/gn sync friends on | off  - friends sync")
 end
 
 -- short aliases for kinds: first letter and full name
@@ -49,8 +50,10 @@ SlashCmdList.GRUDGENOTE = function(msg)
         return
     end
     if arg == "sync" then
-        local sub = (msg or ""):lower():match("^%s*%S*%s*(%S*)")
-        if sub == "on" then ns.Sync.SetGuild(true)
+        local sub, third = (msg or ""):lower():match("^%s*%S*%s*(%S*)%s*(%S*)")
+        if sub == "friends" and (third == "on" or third == "off") then
+            ns.Sync.SetEnabled("friends", third == "on")
+        elseif sub == "on" then ns.Sync.SetGuild(true)
         elseif sub == "off" then ns.Sync.SetGuild(false)
         elseif sub == "now" then ns.Sync.Now()
         else ns.Sync.PrintStatus() end

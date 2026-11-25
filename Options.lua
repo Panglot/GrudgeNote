@@ -43,7 +43,7 @@ local SECTIONS = {
     },
     {
         title = "Sharing",
-        note = "Guild sync shares your own lists with guildmates who also run Grudge Note.",
+        note = "Sync shares your own lists with guildmates and friends who also run Grudge Note.",
         items = {
             { type = "choice", key = "tooltipMode", label = "Player tooltip", choices = {
                 { value = "who", label = "Kind + who",
@@ -55,6 +55,9 @@ local SECTIONS = {
             } },
             { type = "checkbox", key = "syncGuild", label = "Sync with guild",
               tooltip = "Share your lists with your guild and see theirs. Same as /gn sync on | off." },
+            { type = "checkbox", key = "syncFriends", label = "Sync with friends",
+              tooltip = "Share with in-game and Battle.net friends on your faction who have you on their "
+                  .. "list too. Same as /gn sync friends on | off." },
             { type = "checkbox", key = "showShared", label = "Show shared marks",
               tooltip = "Show marks from other players' lists. Turn off to see only your own." },
         },

@@ -2,15 +2,14 @@
 -- that added sync. The answer sets syncGuild / syncFriends; until it's given, sync stays
 -- silent (Sync.lua checks ns.SyncPromptAnswered), so nobody shares a list without being asked.
 --
--- /gn syncprompt shows it again (testing). Raise PROMPT_VERSION to ask everyone again,
--- e.g. when friends sync ships.
+-- /gn syncprompt shows it again (testing). Raise PROMPT_VERSION to ask everyone again
+-- (2: friends sync shipped, so everyone chooses again).
 
 local _, ns = ...
 local W = ns.Widgets
 
-local PROMPT_VERSION    = 1
-local FRIENDS_AVAILABLE = false -- friends sync is phase 5 (docs/sync-plan.md)
-local SHOW_DELAY        = 5     -- seconds after login
+local PROMPT_VERSION = 2
+local SHOW_DELAY     = 5 -- seconds after login
 
 local CHOICES = {
     { label = "Guild",           guild = true,  friends = false },
@@ -22,9 +21,8 @@ local CHOICES = {
 local TEXT = "Grudge Note can share your marks with other players who use it, and show "
     .. "their marks as |cffd91ae6Shared|r marks. Your own lists are never changed by others."
     .. "\n\nWho do you want to sync with?"
-local FOOTER = "Change this any time in Options > AddOns > Grudge Note > Sharing."
-local FOOTER_FRIENDS_SOON = "Friends sync comes in a later version: if you pick it now, it "
-    .. "starts working then.\n" .. FOOTER
+local FOOTER = "Friends: in-game and Battle.net friends who have you on their list too.\n"
+    .. "Change this any time in Options > AddOns > Grudge Note > Sharing."
 
 function ns.SyncPromptAnswered()
     return (ns.db.syncPrompt or 0) >= PROMPT_VERSION
@@ -39,9 +37,8 @@ local function Choose(choice)
     ns.SetSetting("syncFriends", choice.friends)
     ns.SetSetting("syncGuild", choice.guild)
     frame:Hide()
-    ns.Print(("sync with guild %s, with friends %s%s. Change it in Options > Sharing."):format(
-        Describe(choice.guild), Describe(choice.friends),
-        (choice.friends and not FRIENDS_AVAILABLE) and " (friends: coming soon)" or ""))
+    ns.Print(("sync with guild %s, with friends %s. Change it in Options > Sharing."):format(
+        Describe(choice.guild), Describe(choice.friends)))
 end
 
 local function Create()
@@ -71,9 +68,7 @@ local function Create()
 
     local BTN_W, GAP = 190, 10
     for i, choice in ipairs(CHOICES) do
-        local label = choice.label
-        if choice.friends and not FRIENDS_AVAILABLE then label = label .. " (soon)" end
-        local b = W.Button(f, label, BTN_W, function() Choose(choice) end)
+        local b = W.Button(f, choice.label, BTN_W, function() Choose(choice) end)
         local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
         b:SetPoint("TOPLEFT", text, "BOTTOMLEFT", col * (BTN_W + GAP), -16 - row * 28)
     end
@@ -82,7 +77,7 @@ local function Create()
     footer:SetPoint("BOTTOMLEFT", 20, 14)
     footer:SetWidth(400)
     footer:SetJustifyH("LEFT")
-    footer:SetText(FRIENDS_AVAILABLE and FOOTER or FOOTER_FRIENDS_SOON)
+    footer:SetText(FOOTER)
     return f
 end
 

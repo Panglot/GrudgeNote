@@ -7,7 +7,8 @@
 -- Saved as GrudgeNoteDB.peers[owner] = {
 --   name  = "First-Second",   -- character that last sent this list (shown in the UI)
 --   rev   = 17,               -- the owner's list revision this copy matches
---   via   = { guild = true }, -- channels we got it through; none left = copy deleted
+--   btag  = "Name#1234",      -- Battle.net friends only: who to look for when pruning
+--   via   = { guild = true }, -- channels we got it through ("guild", "friends"); none left = copy deleted
 --   seen  = <server time>,
 --   marks = { [lower key] = { key = "First-Second", kind = "toxic" } },
 -- }
@@ -56,8 +57,9 @@ end
 --   entries: { { key, kind } } (kind nil = removed)
 --   full:    the entries are the whole list, replace the copy
 --   since:   (not full) the revision the changes start from
+--   btag:    optional BattleTag of the sender (Battle.net friends)
 -- Returns false when the changes don't connect to our copy: the caller should ask again.
-function Peers.Apply(owner, name, channel, rev, since, full, entries)
+function Peers.Apply(owner, name, channel, rev, since, full, entries, btag)
     local copy = All()[owner]
     if not full then
         if not copy or copy.rev < since then return false end
@@ -72,6 +74,7 @@ function Peers.Apply(owner, name, channel, rev, since, full, entries)
         copy.marks[e.key:lower()] = e.kind and { key = e.key, kind = e.kind } or nil
     end
     copy.rev, copy.name, copy.seen = rev, name, Now()
+    if btag then copy.btag = btag end
     copy.via[channel] = true
     if Peers.CountMarks(copy) > MAX_MARKS then All()[owner] = nil end
     Changed()
