@@ -2,7 +2,7 @@
 ## Title: Grudge Note
 ## Notes: Mark players Toxic, Aggressive or Friendly. Marked players stand out on nameplates, the target frame and tooltips. Sync your lists with your guild and friends.
 ## Author: Dobromir
-## Version: 0.7.0
+## Version: 0.7.1
 ## SavedVariables: GrudgeNoteDB
 ## OptionalDeps: PlayerMarks
 ## IconTexture: Interface\AddOns\GrudgeNote\Media\icon

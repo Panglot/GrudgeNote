@@ -192,3 +192,162 @@ function W.Button(parent, text, width, onClick)
     b:SetScript("OnClick", onClick)
     return b
 end
+
+-- Gives button `b` a gold check left of its label (`label`: a FontString, defaults to the
+-- button's own text), shown by b:SetSelected(on). Marks the current choice in a group.
+-- y nudges it to the label's visual middle (the check sits high in its texture).
+function W.AddSelectedCheck(b, label, size, y)
+    label = label or b:GetFontString()
+    size = size or 16
+    local check = b:CreateTexture(nil, "OVERLAY")
+    check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    check:SetSize(size, size)
+    check:SetPoint("RIGHT", label, "LEFT", 0, y or -1)
+    check:Hide()
+    function b:SetSelected(on)
+        check:SetShown(on and true or false)
+    end
+end
+
+-- Hover tooltip: a white title and a wrapped body. Hooks, so it adds to existing handlers.
+function W.SetTooltip(frame, title, body)
+    frame:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(title, 1, 1, 1)
+        if body then GameTooltip:AddLine(body, nil, nil, nil, true) end
+        GameTooltip:Show()
+    end)
+    frame:HookScript("OnLeave", GameTooltip_Hide)
+end
+
+-- Small square button with a text label (like "?"). Fits next to a frame's close button.
+-- opts (optional):
+--   panel   the red panel button (same as W.Button) instead of the game's gold-framed
+--           square button--   fontSize, labelX, labelY (nudges the label to the visual middle of the box)
+--   bold    the game has no bold font, so the label is drawn a second time 1px to the
+--           right, which thickens its strokes
+--   outline, shadow  false drops the label's dark outline / drop shadow (both on by default)
+--   static  no hover, press or click effects; mouse events like tooltips still work
+function W.SquareButton(parent, label, size, onClick, opts)
+    opts = opts or {}
+    size = size or 20
+    local b
+    if opts.panel then
+        b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+        b:SetText("")
+        if opts.static then
+            -- The template swaps its art to the pressed look in these scripts
+            b:SetScript("OnMouseDown", nil)
+            b:SetScript("OnMouseUp", nil)
+            local hl = b:GetHighlightTexture()
+            if hl then hl:SetAlpha(0) end
+        end
+    else
+        b = CreateFrame("Button", nil, parent)
+        b:SetNormalTexture("Interface\\Buttons\\UI-SquareButton-Up")
+        if not opts.static then
+            b:SetPushedTexture("Interface\\Buttons\\UI-SquareButton-Down")
+            b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+        end
+    end
+    b:SetSize(size, size)
+
+    -- Each copy: an outlined layer behind and a plain gold layer in front, so with bold the
+    -- outline of one copy never covers the gold of the other
+    local layers = {} -- { fontString, xShift }
+    local function AddLayer(outline, sublevel, shift)
+        local text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        text:SetDrawLayer("OVERLAY", sublevel)
+        text:SetFont((text:GetFont()), opts.fontSize or 14, outline)
+        text:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+        text:SetText(label)
+        layers[#layers + 1] = { text, shift }
+    end
+    for shift = 0, opts.bold and 1 or 0 do
+        if opts.outline ~= false then AddLayer("OUTLINE", 1, shift) end
+        AddLayer("", 2, shift)
+    end
+    if opts.shadow == false then
+        for _, layer in ipairs(layers) do layer[1]:SetShadowOffset(0, 0) end
+    end
+    local x, y = opts.labelX or 0, opts.labelY or 0
+    local function Place(dx, dy)
+        for _, layer in ipairs(layers) do
+            layer[1]:ClearAllPoints()
+            layer[1]:SetPoint("CENTER", x + dx + layer[2], y + dy)
+        end
+    end
+    Place(0, 0)
+    if not opts.static then
+        b:SetScript("OnMouseDown", function() Place(-1, -1) end)
+        b:SetScript("OnMouseUp", function() Place(0, 0) end)
+        if onClick then b:SetScript("OnClick", onClick) end
+    end
+    return b
+end
+
+-- Standard panel button, only bigger, with a title and an optional line of text under it.
+-- opts: width, height, text, subtext, onClick,
+--   art = { { texture, texCoord = {l, r, t, b}, point, x, y, size }, ... } drawn behind
+--   the button face, or over it with artInFront. faceAlpha (0..1) lets art behind show
+--   through the face, artAlpha fades the art,
+--   highlightAlpha (strength of the hover tint).
+-- b:SetSelected(on) shows a check left of the title (W.AddSelectedCheck).
+function W.BigButton(parent, opts)
+    local b = W.Button(parent, "", opts.width, opts.onClick)
+    b:SetHeight(opts.height or 52)
+
+    -- The template's own textures (face and borders), before any art is added
+    local highlight = b:GetHighlightTexture()
+    for _, region in ipairs({ b:GetRegions() }) do
+        if region:IsObjectType("Texture") and region ~= highlight then
+            region:SetAlpha(opts.faceAlpha or 1)
+        end
+    end
+
+    -- The template's glow is drawn for a 22px button and smears at this size: replace it
+    -- with an even tint inside the border
+    if highlight then highlight:SetTexture(nil) end
+    local tint = b:CreateTexture(nil, "HIGHLIGHT")
+    tint:SetPoint("TOPLEFT", 3, -3)
+    tint:SetPoint("BOTTOMRIGHT", -3, 3)
+    tint:SetColorTexture(1, 1, 1, opts.highlightAlpha or 0.1)
+    tint:SetBlendMode("ADD")
+    b:SetHighlightTexture(tint)
+
+    for _, a in ipairs(opts.art or {}) do
+        -- On top of the face (under the text), or under it to show through a faded face
+        local t = opts.artInFront and b:CreateTexture(nil, "ARTWORK")
+            or b:CreateTexture(nil, "BACKGROUND", nil, -8)
+        t:SetTexture(a.texture)
+        if a.texCoord then t:SetTexCoord(unpack(a.texCoord)) end
+        t:SetSize(a.size, a.size)
+        t:SetPoint(a.point, a.x or 0, a.y or 0)
+        t:SetAlpha(opts.artAlpha or 1)
+    end
+
+    local title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetText(opts.text)
+    local sub
+    if opts.subtext then
+        sub = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        sub:SetText(opts.subtext)
+    end
+
+    local function Place(dx, dy)
+        title:ClearAllPoints()
+        title:SetPoint("CENTER", dx, (sub and 7 or 0) + dy)
+        if sub then
+            sub:ClearAllPoints()
+            sub:SetPoint("TOP", title, "BOTTOM", 0, -3)
+        end
+    end
+    Place(0, 0)
+    b:HookScript("OnMouseDown", function() Place(1, -1) end)
+    b:HookScript("OnMouseUp", function() Place(0, 0) end)
+
+    -- Not the hover tint: kept on, it pales the face
+    W.AddSelectedCheck(b, title, 22, 1)
+
+    return b
+end

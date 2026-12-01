@@ -2,6 +2,13 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## 0.7.1
+
+- **New look for the sync popup.** One big "All" button (guild and friends) with the Alliance and Horde crests, and Guild / Friends / No one in a row below it, each with a tooltip.
+- The explanation moved into a "?" button next to the close button: hover it to read what syncing does and where to change it.
+- The popup can now be closed with X. If you already chose, your choice stays; if not, closing means "No one".
+- When shown again (/gn syncprompt), your current choice has a check mark.
+
 ## 0.7.0
 
 - **Friends sync.** Share your marks with in-game and Battle.net friends who use Grudge Note, the same way as with your guild. Only friends who have you on their list too, and only on your faction. A friend who is also in your guild is synced once, through the guild.
