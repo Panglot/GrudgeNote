@@ -1,4 +1,5 @@
--- Draggable minimap button (no libraries). Left-click: lists, right-click: settings.
+-- Draggable minimap button (no libraries). Left-click: lists, right-click: settings,
+-- Shift-click / Ctrl-click: nearby enemies / allies list on or off.
 -- Also wires the addon compartment entry declared in the .toc, where the client supports it.
 
 local _, ns = ...
@@ -7,7 +8,10 @@ local ICON = "Interface\\AddOns\\GrudgeNote\\Media\\icon"
 local button
 
 local function HandleClick(mouseButton)
-    if mouseButton == "RightButton" then ns.OpenSettings() else ns.ToggleListWindow() end
+    if IsShiftKeyDown() then ns.ToggleNearby("enemies")
+    elseif IsControlKeyDown() then ns.ToggleNearby("allies")
+    elseif mouseButton == "RightButton" then ns.OpenSettings()
+    else ns.ToggleListWindow() end
 end
 
 local function UpdatePosition()
@@ -60,6 +64,8 @@ local function CreateButton()
         GameTooltip:SetText("Grudge Note", 1, 0.82, 0)
         GameTooltip:AddLine("Left-click: show lists", 1, 1, 1)
         GameTooltip:AddLine("Right-click: settings", 1, 1, 1)
+        GameTooltip:AddLine("Shift-click: enemies nearby list on / off", 1, 1, 1)
+        GameTooltip:AddLine("Ctrl-click: allies nearby list on / off", 1, 1, 1)
         GameTooltip:AddLine("Drag: move button", 0.7, 0.7, 0.7)
         GameTooltip:Show()
     end)

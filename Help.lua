@@ -39,6 +39,26 @@ local function Build()
             "- Turn it on or off, or hide shared marks, in the Sharing section of the options.",
         },
         {
+            Heading("Nearby lists and sound alerts"),
+            "- Two small lists show the enemies and allies around you. Marked players have their "
+                .. "icon and glow and come first. Left-click a name to target that player, right-click "
+                .. "to mark them, right-click a list's title bar to choose who it shows.",
+            "- Turn a list on or off in the options, or Shift-click (enemies) / Ctrl-click (allies) "
+                .. "the minimap button. With \"Hide when empty\", an open list hides while nobody is "
+                .. "in it and comes back by itself.",
+            "- A sound plays when a marked player comes near: one sound per mark for enemies and "
+                .. "one for allies. Pick them in the options, with a Test button.",
+            "- Players are found through their nameplates (and your target), so turn on enemy and "
+                .. "friendly nameplates (V, Shift+V). The nameplate distance is the range.",
+            "- Nameplates also go away when you turn the camera from a player. That's why players "
+                .. "out of sight stay listed, dimmed, for a while, and coming back into sight then "
+                .. "doesn't sound again.",
+            "- In combat, and in dungeons, raids and battlegrounds, the game hides names from "
+                .. "addons. Players who come near then are added when combat ends.",
+            "- In combat the lists are paused (a game rule for buttons that target): you can still "
+                .. "click the players they show, but they update, move and resize after combat.",
+        },
+        {
             Heading("Sharing as text"),
             "- Export in the list window gives a text string you can send to anyone.",
             "- Import pastes one in: Merge adds to your lists, Replace swaps them out.",
@@ -48,6 +68,7 @@ local function Build()
             "/gn  lists   |   " .. ns.FormatKinds(function(_, k) return "/gn " .. k:sub(1, 1) end, ", ")
                 .. ", /gn remove  mark your target   |   /gn list   |   /gn config",
             "/gn export, /gn import   |   /gn sync  status, /gn sync on | off | now",
+            "/gn nearby, /gn nearby allies  open or close the lists   |   /gn sounds  hear every alert sound",
         },
         {
             "|cff808080In combat or instances the game may hide player names from addons. Marks show up "

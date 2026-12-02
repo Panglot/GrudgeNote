@@ -1,5 +1,5 @@
 -- Friends channel for Sync.lua: in-game friends (addon whisper) and Battle.net friends
--- playing WoW Forever (BNSendGameData). docs/sync-plan.md, section 9.
+-- playing WoW Forever (BNSendGameData). docs/dev-notes.md.
 --
 -- Rules:
 --   - Mutual only: a message is accepted only from someone on our own friends list, so a

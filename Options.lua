@@ -63,6 +63,73 @@ local SECTIONS = {
         },
     },
     {
+        title = "Nearby lists",
+        note = "Right-click a list's title bar to choose who it shows, lock it or reset its size.",
+        items = {
+            { type = "slider", key = "nearbyFadeTime", wide = true,
+              label = "Keep players listed after leaving sight",
+              min = 10, max = 300, step = 5, format = function(v) return ("%d sec"):format(v) end,
+              tooltip = "Players out of sight stay in the list, dimmed, for this long. Turning the "
+                  .. "camera away also hides them from sight, so too short makes the list jumpy." },
+            { type = "checkrow", label = "Enemies list", checks = {
+                { key = "nearbyEnemyOpen", label = "Show",
+                  tooltip = "Turns the enemies list on or off. Also Shift-click the minimap button, or /gn nearby." },
+                { key = "nearbyEnemyHideEmpty", label = "Hide when empty",
+                  tooltip = "The enemies list hides while nobody is in it and comes back when someone is. "
+                      .. "It stays up while your mouse is over it." },
+            } },
+            { type = "checkrow", label = "Allies list", checks = {
+                { key = "nearbyAllyOpen", label = "Show",
+                  tooltip = "Turns the allies list on or off. Also Ctrl-click the minimap button, or /gn nearby allies." },
+                { key = "nearbyAllyHideEmpty", label = "Hide when empty",
+                  tooltip = "The allies list hides while nobody is in it and comes back when someone is. "
+                      .. "It stays up while your mouse is over it." },
+            } },
+            { type = "checkbox", key = "nearbyLocked", label = "Lock position and size",
+              tooltip = "The lists can't be moved or resized." },
+            { type = "checkbox", key = "nearbyShowLevel", label = "Show level" },
+            { type = "checkbox", key = "nearbyShowClass", label = "Class-colored bars" },
+            { type = "checkbox", key = "nearbyShowGuild", label = "Show guild" },
+            { type = "checkbox", key = "nearbyShowSeen", label = "Seconds since last seen",
+              tooltip = "For players out of sight." },
+        },
+    },
+    {
+        title = "Sound alerts",
+        note = "A sound when a marked player comes into sight. Comes from the nearby lists' detection.",
+        items = (function()
+            local items = {
+                { type = "slider", key = "alertVolume", label = "Volume", min = 0.05, max = 1, step = 0.05,
+                  format = Percent, tooltip = "Loudness of the alerts, on top of the channel's own volume." },
+                { type = "slider", key = "alertToxicRepeatInterval", label = "Toxic repeat every",
+                  min = 10, max = 120, step = 5, format = function(v) return ("%d sec"):format(v) end,
+                  tooltip = "Used when \"Repeat for Toxic players\" is on." },
+                { type = "choice", key = "alertChannel", label = "Sound channel", choices = {
+                    { value = "Master", label = "Master",
+                      tooltip = "Follows only the game's master volume. Plays even with sound effects off." },
+                    { value = "SFX", label = "Effects",
+                      tooltip = "Follows the game's sound effects volume, and is muted with sound effects." },
+                } },
+                { type = "checkbox", key = "alertsEnabled", label = "Sound alerts",
+                  tooltip = "Turns all alert sounds on or off." },
+                { type = "checkbox", key = "alertShared", label = "Also for shared marks",
+                  tooltip = "Alerts for marks from your guild's and friends' lists too." },
+                { type = "checkbox", key = "alertToxicRepeat", label = "Repeat for Toxic players",
+                  tooltip = "Keeps alerting while a Toxic player stays in sight." },
+            }
+            for _, side in ipairs(ns.Alerts.SIDES) do
+                for _, kind in ipairs(ns.KIND_ORDER) do
+                    items[#items + 1] = { type = "sound",
+                        label = ns.ColoredLabel(ns.STYLES[kind]) .. " " .. side.label:lower(),
+                        key = ns.Alerts.SlotKey(side.id, kind), soundKey = ns.Alerts.SoundKey(side.id, kind),
+                        current = function() return ns.Alerts.SoundFor(side.id, kind) end,
+                        onTest = function() ns.Alerts.Test(side.id, kind) end }
+                end
+            end
+            return items
+        end)(),
+    },
+    {
         title = "General",
         items = {
             { type = "checkbox", key = "showMinimap", label = "Show minimap button",
@@ -84,8 +151,10 @@ local CONTROLS = {
     slider   = { make = W.Slider,   columns = 2, height = SLIDER_H, x = 4 },
     choice   = { make = W.Choice,   columns = 1, height = CHOICE_H, x = 0 },
     checkbox = { make = W.Checkbox, columns = 2, height = CHECK_H,  x = 0 },
+    sound    = { make = W.SoundSlot, columns = 1, height = CHECK_H, x = 0 },
+    checkrow = { make = W.CheckboxRow, columns = 1, height = CHOICE_H, x = 0 },
 }
-local CONTROL_ORDER = { "slider", "choice", "checkbox" } -- order within a section
+local CONTROL_ORDER = { "slider", "choice", "checkrow", "checkbox", "sound" } -- order within a section
 local CONTENT_W = 640
 
 local panel = CreateFrame("Frame")
@@ -107,11 +176,16 @@ local function PlaceGrid(parent, header, items, kind, yOffset)
     local n = 0
     for _, item in ipairs(items) do
         if item.type == kind then
+            -- wide: takes a whole row (starts a new one if needed), for long labels
+            if item.wide then
+                n = math.ceil(n / c.columns) * c.columns
+                item.width = item.width or (COL_W * (c.columns - 1) + 280)
+            end
             local w = c.make(parent, item)
             local col, row = n % c.columns, math.floor(n / c.columns)
             w:SetPoint("TOPLEFT", header, "TOPLEFT", c.x + col * COL_W, yOffset - row * c.height)
             widgets[#widgets + 1] = w
-            n = n + 1
+            n = n + (item.wide and c.columns or 1)
         end
     end
     return yOffset - math.ceil(n / c.columns) * c.height

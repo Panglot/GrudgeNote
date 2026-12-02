@@ -1,4 +1,4 @@
--- Peers: copies of other players' lists (docs/sync-plan.md, sections 3 and 7).
+-- Peers: copies of other players' lists (docs/dev-notes.md).
 --
 -- Each copy belongs to one owner (a random id per install, so alts count once) and only
 -- that owner changes it. Copies are replaced or patched, never merged with each other,

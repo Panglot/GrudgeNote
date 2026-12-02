@@ -54,6 +54,8 @@ local function AddMarkLines(tooltip, key)
     end
 end
 
+ns.AddMarkTooltipLines = AddMarkLines -- also used by the nearby list rows
+
 local function OnUnitTooltip(tooltip)
     if not ns.db or not tooltip or not tooltip.GetUnit then return end
     local _, unit = tooltip:GetUnit()

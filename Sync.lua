@@ -1,4 +1,4 @@
--- Sync: the protocol that shares everyone's personal list (docs/sync-plan.md, section 5).
+-- Sync: the protocol that shares everyone's personal list (docs/dev-notes.md).
 -- Comm carries the messages, Core owns the personal list, Peers holds everyone else's copies.
 -- Who receives what is up to the channels (SyncGuild.lua, later friends), registered with
 -- Sync.RegisterChannel.

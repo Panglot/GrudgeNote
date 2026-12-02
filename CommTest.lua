@@ -1,4 +1,4 @@
--- In-game checks for the sync transport (docs/sync-plan.md, section 12).
+-- In-game checks for the sync transport (docs/dev-notes.md).
 --
 --   /gn apicheck                                which APIs exist on this client
 --   /gn commtest guild                          2 KB test message to the guild

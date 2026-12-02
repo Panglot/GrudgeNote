@@ -16,7 +16,7 @@ ns.STYLES = {
     toxic = {
         code       = "t",
         label      = "Toxic",
-        voteWeight = 4, -- shared marks: each vote counts this much (docs/sync-plan.md, section 7)
+        voteWeight = 4, -- shared marks: each vote counts this much (docs/dev-notes.md)
         menuColor  = "e8204f",
         text       = { 0.91, 0.13, 0.31 }, -- crimson name
         -- Pure red glow: the glow texture is additive (its black background only vanishes in
@@ -123,7 +123,7 @@ ns.DEFAULTS = {
     -- ["Name-Realm"] = { kind = "aggressive", at = <unix time>, by = "Marker-Realm", rev = 7 }
     -- kind == nil means removed (tombstone). rev: list revision of the entry's last change.
     marks = {},
-    -- Sync bookkeeping for the personal list (see docs/sync-plan.md).
+    -- Sync bookkeeping for the personal list (see docs/dev-notes.md).
     -- owner: random id of this install, so all characters on the account count as one peer.
     -- rev: raised by 1 on every change. prunedUpTo: highest rev of an expired tombstone.
     sync = { rev = 0, prunedUpTo = 0 },
@@ -139,7 +139,7 @@ ns.DEFAULTS = {
         showIcon      = true,
         showMinimap   = true,
         announceMarks = true,  -- chat line when you mark or unmark someone
-        -- sync (docs/sync-plan.md). Only active once the sync popup was answered (SyncPrompt.lua)
+        -- sync (docs/dev-notes.md). Only active once the sync popup was answered (SyncPrompt.lua)
         syncGuild     = true,
         syncFriends   = true,
         showShared    = true,  -- show marks from other players' lists
@@ -150,8 +150,30 @@ ns.DEFAULTS = {
         targetName    = true,  -- name color + glow
         targetIcon    = true,  -- mark icon on the portrait
         styleFocus    = true,  -- also style the focus frame
+        -- nearby lists and alerts (Nearby.lua, docs/dev-notes.md)
+        nearbyFadeTime = 60,   -- seconds a player stays listed (dimmed) after leaving sight
+        nearbyEnemyOpen      = true, -- list windows on / off
+        nearbyEnemyHideEmpty = true, -- an open list hides while empty
+        nearbyAllyOpen       = true,
+        nearbyAllyHideEmpty  = true,
+        -- who each list shows: nearby_<list>_<kind>, "unmarked" for players without a mark
+        nearby_enemies_unmarked   = true,
+        nearby_enemies_toxic      = true,
+        nearby_enemies_aggressive = true,
+        nearby_enemies_friendly   = true,
+        nearby_allies_unmarked    = false,
+        nearby_allies_toxic       = true,
+        nearby_allies_aggressive  = true,
+        nearby_allies_friendly    = true,
+        nearbyLocked    = false,  -- list windows can't be moved or resized
+        nearbyShowLevel = true,   -- row fields
+        nearbyShowClass = true,   -- class-colored bar
+        nearbyShowGuild = true,
+        nearbyShowSeen  = true,   -- seconds since a fading player was last seen
     },
     minimap = { angle = 200 },
+    -- List window positions and sizes (NearbyWindow.lua): id -> { point, x, y, w, h }
+    nearbyWindows = {},
 }
 
 ---------------------------------------------------------------------------
@@ -254,6 +276,12 @@ end
 function ns.SplitKey(key)
     local name, realm = key:match("^(.-)%-(.+)$")
     return name or key, realm
+end
+
+-- Name as the game shows it on WoW Forever: "First Second" (keys have a dash there).
+function ns.DisplayName(key)
+    local name, realm = ns.SplitKey(key)
+    return realm and (name .. " " .. realm) or name
 end
 
 -- Hand-typed "name", "name-realm" or "first second" -> key, or nil + error message

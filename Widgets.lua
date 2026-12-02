@@ -162,6 +162,83 @@ function W.Choice(parent, opts)
     return holder
 end
 
+-- Gold label with a row of checkboxes under it, each bound to its own setting
+-- (laid out like W.Choice). opts: label, checks = { { key, label, tooltip }, ... }, width (per box)
+function W.CheckboxRow(parent, opts)
+    local holder = CreateFrame("Frame", nil, parent)
+    local boxW = opts.width or 200
+    holder:SetSize(boxW * #opts.checks, 50)
+
+    local label = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    label:SetPoint("TOPLEFT", 4, 0)
+    label:SetText(opts.label)
+
+    local boxes = {}
+    for i, check in ipairs(opts.checks) do
+        local cb = W.Checkbox(holder, check)
+        cb:SetSize(24, 24)
+        cb:SetPoint("TOPLEFT", (i - 1) * boxW, -18)
+        boxes[i] = cb
+    end
+
+    function holder:Refresh()
+        for _, cb in ipairs(boxes) do cb:Refresh() end
+    end
+    return holder
+end
+
+-- One alert slot: on/off checkbox with a label, a button that opens the sound choices
+-- (grouped by family) and a Test button.
+-- opts: label, key (on/off setting), soundKey (setting holding the catalog key), onTest()
+--   current() (optional): the sound actually used, when it can differ from the setting
+function W.SoundSlot(parent, opts)
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(600, 28)
+
+    local cb = W.Checkbox(holder, { label = opts.label, key = opts.key })
+    cb:SetPoint("LEFT")
+
+    local pick = W.Button(holder, "", 190, nil)
+    pick:SetPoint("LEFT", 230, 0)
+    pick:SetScript("OnClick", function(self)
+        if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+        local function Current() return opts.current and opts.current() or ns.GetSetting(opts.soundKey) end
+        -- Picking plays the sound and keeps the menu open, to click through the choices
+        local function Radio(parent, label, key)
+            parent:CreateRadio(label, function() return Current() == key end, function()
+                ns.SetSetting(opts.soundKey, key)
+                holder:Refresh()
+                opts.onTest()
+                return MenuResponse and MenuResponse.Refresh
+            end)
+        end
+        MenuUtil.CreateContextMenu(self, function(_, root)
+            for _, family in ipairs(ns.Sounds.FAMILIES) do
+                root:CreateTitle(family.label)
+                for _, sound in ipairs(ns.Sounds.List()) do
+                    if sound.family == family.id then Radio(root, sound.label, sound.key) end
+                end
+            end
+            root:CreateDivider()
+            local list = ns.Sounds.More()
+            if #list > 0 then
+                local more = root:CreateButton(("More game sounds (%d)"):format(#list))
+                if more.SetScrollMode then more:SetScrollMode(400) end
+                for _, sound in ipairs(list) do Radio(more, sound.label, sound.key) end
+            end
+        end)
+    end)
+
+    local test = W.Button(holder, "Test", 60, function() opts.onTest() end)
+    test:SetPoint("LEFT", pick, "RIGHT", 6, 0)
+
+    function holder:Refresh()
+        cb:Refresh()
+        pick:SetText(ns.Sounds.Label(opts.current and opts.current() or ns.GetSetting(opts.soundKey)))
+    end
+    return holder
+end
+
 -- Single-line input with grey placeholder text. onSubmit(text) on Enter.
 function W.Input(parent, width, placeholder, onSubmit)
     local box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")

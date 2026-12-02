@@ -2,6 +2,17 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## 0.8.0
+
+- **Nearby lists.** Two small lists show the enemies and allies around you. Marked players have their icon and glow and come first. Each row shows level, class color and guild (each can be turned off).
+- **Click a name to target** that player, right-click to mark them. Scroll over a list to see more, drag its corner to resize, drag the title bar to move it.
+- **Choose who each list shows:** right-click its title bar for Show unmarked, Show marked as Toxic / Aggressive / Friendly, Hide when empty, Lock, and Reset size and position.
+- **Hide when empty:** an open list hides while nobody is in it and comes back by itself. Turn the lists on or off in the options, with Shift-click (enemies) / Ctrl-click (allies) on the minimap button, or /gn nearby and /gn nearby allies.
+- **Sound alerts** when a marked player comes near: one sound per mark for enemies and one for allies, all on by default. Pick each sound in Options > Sound alerts (with a Test button), set the volume, and optionally repeat the alert while a Toxic player stays near.
+- Players out of sight stay in the lists, dimmed, for 60 seconds (adjustable). Turning the camera away also hides players from the game, so this keeps the lists calm and stops repeated alerts.
+- Players are found through their nameplates and your target, so keep enemy and friendly nameplates on (V, Shift+V). In combat and in instances the game hides names from addons: players who come near then are added after combat. In combat the lists pause (a game rule for buttons that target) and update when it ends.
+- /gn sounds plays every alert sound with its name in chat.
+
 ## 0.7.1
 
 - **New look for the sync popup.** One big "All" button (guild and friends) with the Alliance and Horde crests, and Guild / Friends / No one in a row below it, each with a tooltip.

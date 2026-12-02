@@ -15,14 +15,8 @@ local MENU_TAGS = {
     MENU_UNIT_FOCUS        = false,
 }
 
-local function BuildEntries(root, ctx, isPlayerMenu)
-    if not ns.db then return end
-    local key = ns.KeyFromMenuContext(ctx, isPlayerMenu)
-    if not key then return end
-
-    root:CreateDivider()
-    if root.CreateTitle then root:CreateTitle("Grudge Note") end
-
+-- "Mark as ..." and "Remove mark" entries for `key`. Also used by the nearby list rows.
+function ns.AddMarkEntries(root, key)
     local current = ns.GetMark(key)
     for _, kind in ipairs(ns.KIND_ORDER) do
         if current ~= kind then
@@ -35,6 +29,16 @@ local function BuildEntries(root, ctx, isPlayerMenu)
     if current then
         root:CreateButton("Remove mark", function() ns.SetMark(key, nil) end)
     end
+end
+
+local function BuildEntries(root, ctx, isPlayerMenu)
+    if not ns.db then return end
+    local key = ns.KeyFromMenuContext(ctx, isPlayerMenu)
+    if not key then return end
+
+    root:CreateDivider()
+    if root.CreateTitle then root:CreateTitle("Grudge Note") end
+    ns.AddMarkEntries(root, key)
 end
 
 if Menu and Menu.ModifyMenu then
