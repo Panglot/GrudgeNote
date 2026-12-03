@@ -43,6 +43,7 @@ function Alerts.SlotKey(side, kind) return ("alert_%s_%s"):format(side, kind) en
 function Alerts.SoundKey(side, kind) return ("alertSound_%s_%s"):format(side, kind) end
 
 -- Defaults, merged into ns.DEFAULTS before the saved data loads
+local DEFAULT_OFF = { friendly = true } -- mark kinds whose alerts start off (both sides)
 do
     local d = ns.DEFAULTS.settings
     d.alertsEnabled = true
@@ -53,7 +54,7 @@ do
     d.alertToxicRepeatInterval = 30
     for _, side in ipairs(Alerts.SIDES) do
         for _, kind in ipairs(ns.KIND_ORDER) do
-            d[Alerts.SlotKey(side.id, kind)] = true
+            d[Alerts.SlotKey(side.id, kind)] = not DEFAULT_OFF[kind]
             d[Alerts.SoundKey(side.id, kind)] = DEFAULT_SOUNDS[side.id][kind]
         end
     end

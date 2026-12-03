@@ -30,6 +30,46 @@ local GRIP = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
 local FADED_ALPHA = 0.45
 local GREY = "|cff9d9d9d"
 
+-- List styles (setting nearbySkin). Add a style here and it shows up in the options and the
+-- title bar menu. bg / header: RGBA of the window and title bar backgrounds. border: a
+-- backdrop drawn `outset` pixels outside the window, so it never covers the rows.
+local SKINS = {
+    minimal = {
+        label = "Minimalist",
+        tooltip = "Dark see-through background with a solid title bar.",
+        bg = { 0, 0, 0, 0.55 },
+        header = { 0.1, 0.1, 0.1, 0.9 },
+    },
+    transparent = {
+        label = "Transparent",
+        tooltip = "No background behind the rows: only the title bar and the rows show.",
+        bg = { 0, 0, 0, 0 },
+        header = { 0.1, 0.1, 0.1, 0.9 },
+    },
+    wow = {
+        label = "WoW",
+        tooltip = "Gold border like the game's own windows.",
+        bg = { 0, 0, 0, 0.7 },
+        header = { 0.15, 0.12, 0.05, 0.85 },
+        border = {
+            edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",
+            edgeSize = 16,
+        },
+        outset = 5,
+    },
+}
+local SKIN_ORDER = { "minimal", "transparent", "wow" }
+local DEFAULT_SKIN = "transparent"
+
+-- For the options panel: { { value, label, tooltip }, ... } in SKIN_ORDER
+function NearbyWindow.SkinChoices()
+    local choices = {}
+    for _, id in ipairs(SKIN_ORDER) do
+        choices[#choices + 1] = { value = id, label = SKINS[id].label, tooltip = SKINS[id].tooltip }
+    end
+    return choices
+end
+
 local windows = {} -- id -> window, in creation order in `order`
 local order = {}
 
@@ -310,6 +350,28 @@ function Window:ApplyLock()
     self.grip:SetShown(not locked)
 end
 
+-- Textures and a non-secure border frame only, so this is combat safe
+function Window:ApplySkin()
+    local skin = SKINS[Setting("nearbySkin")] or SKINS[DEFAULT_SKIN]
+    self.bg:SetColorTexture(unpack(skin.bg))
+    self.header.bg:SetColorTexture(unpack(skin.header))
+    local outset = skin.outset or 0
+    if skin.border then
+        self.border:ClearAllPoints()
+        self.border:SetPoint("TOPLEFT", -outset, outset)
+        self.border:SetPoint("BOTTOMRIGHT", outset, -outset)
+        self.border:SetBackdrop(skin.border)
+        self.border:Show()
+    else
+        self.border:Hide()
+    end
+    -- Keep the border on screen (the window is protected: after combat, see
+    -- PLAYER_REGEN_ENABLED) and the "+N more" line below it
+    if not InCombatLockdown() then self.frame:SetClampRectInsets(-outset, outset, outset, -outset) end
+    self.more:ClearAllPoints()
+    self.more:SetPoint("TOPRIGHT", self.frame, "BOTTOMRIGHT", -2, -1 - outset)
+end
+
 local function OpenHeaderMenu(w)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
     MenuUtil.CreateContextMenu(w.header, function(_, root)
@@ -324,6 +386,11 @@ local function OpenHeaderMenu(w)
             Tick(("Show marked as |cff%s%s|r"):format(style.menuColor, style.label), w:ShowKey(kind))
         end
         root:CreateDivider()
+        local styles = root:CreateButton("Style")
+        for _, id in ipairs(SKIN_ORDER) do
+            styles:CreateRadio(SKINS[id].label, function() return Setting("nearbySkin") == id end,
+                function() ns.SetSetting("nearbySkin", id) end)
+        end
         Tick("Hide when empty", w.hideEmptySetting)
         Tick("Lock position and size", "nearbyLocked")
         root:CreateButton("Reset size and position", function() w:ResetLayout() end)
@@ -346,9 +413,13 @@ local function CreateFrames(w)
     f:SetScript("OnMouseWheel", function(_, delta) w:Scroll(delta) end)
     f:Hide()
 
-    local bg = f:CreateTexture(nil, "BACKGROUND", nil, -8)
-    bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 0.55)
+    w.bg = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    w.bg:SetAllPoints()
+
+    -- Style border (ApplySkin). Above the rows, below the resize grip; no mouse.
+    w.border = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    w.border:SetFrameLevel(f:GetFrameLevel() + 8)
+    w.border:Hide()
 
     -- Header: drag to move (when unlocked), right-click for the menu
     local header = CreateFrame("Button", nil, f)
@@ -358,9 +429,8 @@ local function CreateFrames(w)
     header:SetHeight(HEADER_H)
     header:RegisterForClicks("RightButtonUp")
     header:RegisterForDrag("LeftButton")
-    local hbg = header:CreateTexture(nil, "BACKGROUND")
-    hbg:SetAllPoints()
-    hbg:SetColorTexture(0.1, 0.1, 0.1, 0.9)
+    header.bg = header:CreateTexture(nil, "BACKGROUND")
+    header.bg:SetAllPoints()
     header.text = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     header.text:SetPoint("LEFT", 6, 0)
     header.text:SetPoint("RIGHT", -22, 0)
@@ -397,8 +467,7 @@ local function CreateFrames(w)
     w.empty:SetPoint("TOP", 0, -6)
     w.empty:SetText(w.emptyText)
 
-    w.more = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    w.more:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -2, -1)
+    w.more = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall") -- placed by ApplySkin
 
     -- Resize grip (when unlocked)
     local grip = CreateFrame("Button", nil, f)
@@ -434,6 +503,7 @@ function NearbyWindow.Create(opts)
     CreateFrames(w)
     w:Layout()
     w:ApplyLock()
+    w:ApplySkin()
     windows[w.id] = w
     order[#order + 1] = w
     w:Render()
@@ -489,6 +559,7 @@ ns.On("PEERS_CHANGED", ForEach("Render"))
 ns.On("SETTINGS_CHANGED", function(key)
     for _, w in ipairs(order) do
         if key == nil or key == "nearbyLocked" then w:ApplyLock() end
+        if key == nil or key == "nearbySkin" then w:ApplySkin() end
         if (key == w.openSetting or key == w.hideEmptySetting) and Setting(key) then w:StartGrace() end
         w:Render()
     end
@@ -497,6 +568,7 @@ ns.OnGameEvent("PLAYER_REGEN_DISABLED", ForEach("UpdateHeader"))
 ns.OnGameEvent("PLAYER_REGEN_ENABLED", function()
     for _, w in ipairs(order) do
         w.pending = false
+        w:ApplySkin()
         w:Render()
     end
 end)

@@ -2,6 +2,16 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## 0.9.0
+
+- **List styles** for the nearby lists: Transparent (new default: title bar and rows only, no background behind the rows), Minimalist (the old look) and WoW (gold border like the game's windows). Pick one in Options > Nearby lists or from Style in the list's right-click menu.
+- Sound alerts for Friendly players (enemies and allies) are now off by default, also for existing installs. Turn them back on in Options > Sound alerts.
+- The glow pulses slower by default (0.25 per second instead of 0.75), also for existing installs that kept the old default.
+- **Tidier options.** General settings moved to the top, choices are dropdowns instead of rows of radio buttons, and related checkboxes are grouped under small headings (Enemies list / Allies list / Display, and General / Sounds in Sound alerts). Wider sound buttons fit long sound names.
+- **Defaults button** at the top right of the options, like the game's own: resets all settings after a confirm. Marks and lists are not affected. It replaces the "Reset to defaults" button at the bottom. The "How to use" guide is now the "?" button next to it.
+- "Lock position and size" for the nearby lists is now only in a list's right-click menu. The "Open lists" button left the options (use /gn, the minimap button or the addon compartment).
+- Settings you never changed now follow the addon's defaults, so improved defaults in future versions reach you automatically. Settings you changed are kept.
+
 ## 0.8.0
 
 - **Nearby lists.** Two small lists show the enemies and allies around you. Marked players have their icon and glow and come first. Each row shows level, class color and guild (each can be turned off).

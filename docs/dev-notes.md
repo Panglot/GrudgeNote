@@ -79,11 +79,18 @@ GrudgeNoteDB = {
   peers = { [owner] = { name, rev, via = { guild = true, friends = true }, seen, btag,
                         marks = { [lower key] = { key, kind } } } },
   syncPrompt = 2,           -- popup version answered, 0 = not asked
-  settings = { ... },       -- defaults in Core.lua (ns.DEFAULTS) and Alerts.lua
+  settings = { ... },       -- only values the player changed; see Settings below
+  settingsVersion = 1,      -- how many SETTINGS_MIGRATIONS (Core.lua) have run
   minimap = { angle },
   nearbyWindows = { [id] = { point, x, y, w, h } },
 }
 ```
+
+### Settings
+
+- **Changed values only:** `settings` stores what differs from the defaults (Core.lua `ns.DEFAULTS.settings`, plus the alert slots added in Alerts.lua). Reads fall through to the defaults via a metatable, so changing a default reaches everyone who never touched it. Values equal to a default are dropped on load, on `ns.SetSetting` and at logout. Don't `pairs()` over `ns.db.settings`.
+- **Migrations:** when a default changes and old saved files may hold the old default as if chosen (0.8.0 and earlier stored all defaults), add a step to the end of `SETTINGS_MIGRATIONS`. Steps run once each, in order; never edit or remove a released one.
+- **Options layout** (Options.lua `SECTIONS`): controls are grouped by type in `CONTROL_ORDER`; a section can set its own `order`, or `flow = true` to place items in listed order, two per row.
 
 ## Nearby lists and alerts (0.8.0)
 

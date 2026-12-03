@@ -135,7 +135,7 @@ ns.DEFAULTS = {
         glowIntensity = 0.85, -- 0..1
         glowSize      = 1.3,  -- multiplier
         nameScale     = 1.15, -- multiplier on the nameplate name text
-        pulseSpeed    = 0.75, -- pulses per second, 0 = off
+        pulseSpeed    = 0.25, -- pulses per second, 0 = off
         showIcon      = true,
         showMinimap   = true,
         announceMarks = true,  -- chat line when you mark or unmark someone
@@ -166,6 +166,7 @@ ns.DEFAULTS = {
         nearby_allies_aggressive  = true,
         nearby_allies_friendly    = true,
         nearbyLocked    = false,  -- list windows can't be moved or resized
+        nearbySkin      = "transparent", -- list style: minimal | transparent | wow (NearbyWindow.lua SKINS)
         nearbyShowLevel = true,   -- row fields
         nearbyShowClass = true,   -- class-colored bar
         nearbyShowGuild = true,
@@ -462,27 +463,76 @@ end
 
 ---------------------------------------------------------------------------
 -- Settings
+--
+-- ns.db.settings saves only what the player changed. Everything else reads through to
+-- ns.DEFAULTS.settings (metatable), so a new default reaches everyone who never touched
+-- that setting. Reading ns.db.settings[key] directly is fine; don't pairs() over it.
 ---------------------------------------------------------------------------
+local function IsDefault(key, value)
+    return value == ns.DEFAULTS.settings[key]
+end
+
 function ns.GetSetting(key)
     return ns.db.settings[key]
 end
 
 function ns.SetSetting(key, value)
-    ns.db.settings[key] = value
+    if IsDefault(key, value) then
+        rawset(ns.db.settings, key, nil)
+    else
+        ns.db.settings[key] = value
+    end
     ns.Fire("SETTINGS_CHANGED", key, value)
 end
 
 function ns.ResetSettings()
-    for key, value in pairs(ns.DEFAULTS.settings) do ns.db.settings[key] = value end
+    wipe(ns.db.settings) -- keeps the metatable
     ns.Fire("SETTINGS_CHANGED")
 end
+
+-- Drops saved values equal to their default (also catches direct writes to ns.db.settings)
+local function PruneSettings(s)
+    for key, value in pairs(s) do
+        if IsDefault(key, value) then s[key] = nil end
+    end
+end
+
+-- One-time fixes for saved settings, run in order on load. settingsVersion in the saved
+-- data is how many have run. Add new ones at the end; never change or remove old ones.
+local SETTINGS_MIGRATIONS = {
+    -- 1 (0.9.0): 0.8.0 saved every default, so values equal to a 0.8.0 default whose
+    -- default has since changed are cleared, or they would look like the player's choice.
+    -- Friendly alerts: on -> off. Pulse speed: 0.75 -> 0.25.
+    function(s)
+        s.alert_enemy_friendly = nil
+        s.alert_ally_friendly = nil
+        if s.pulseSpeed == 0.75 then s.pulseSpeed = nil end
+    end,
+}
+
+local function LoadSettings(db)
+    if type(db.settings) ~= "table" then db.settings = {} end
+    local s = db.settings
+    local done = tonumber(db.settingsVersion) or 0
+    for i = done + 1, #SETTINGS_MIGRATIONS do SETTINGS_MIGRATIONS[i](s) end
+    db.settingsVersion = #SETTINGS_MIGRATIONS
+    PruneSettings(s)
+    setmetatable(s, { __index = ns.DEFAULTS.settings })
+end
+
+ns.OnGameEvent("PLAYER_LOGOUT", function()
+    if ns.db then PruneSettings(ns.db.settings) end
+end)
 
 ---------------------------------------------------------------------------
 -- Load
 ---------------------------------------------------------------------------
-local function ApplyDefaults(dst, src)
+-- Fills missing saved values from `src`. Skips `skip` keys (settings: see LoadSettings).
+local function ApplyDefaults(dst, src, skip)
     for k, v in pairs(src) do
-        if type(v) == "table" then
+        if skip and skip[k] then
+            -- handled elsewhere
+        elseif type(v) == "table" then
             if type(dst[k]) ~= "table" then dst[k] = {} end
             ApplyDefaults(dst[k], v)
         elseif dst[k] == nil then
@@ -527,7 +577,8 @@ end
 ns.OnGameEvent("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
     GrudgeNoteDB = GrudgeNoteDB or {}
-    ApplyDefaults(GrudgeNoteDB, ns.DEFAULTS)
+    ApplyDefaults(GrudgeNoteDB, ns.DEFAULTS, { settings = true })
+    LoadSettings(GrudgeNoteDB)
     MigrateAndClean(GrudgeNoteDB)
     GrudgeNoteDB.version = 3
     ns.db = GrudgeNoteDB

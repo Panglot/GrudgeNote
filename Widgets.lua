@@ -94,6 +94,7 @@ function W.Checkbox(parent, opts)
     local label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     label:SetPoint("LEFT", cb, "RIGHT", 4, 1)
     label:SetText(opts.label)
+    cb.label = label
     if cb.Text then cb.Text:Hide() end
 
     cb:SetScript("OnClick", function(self)
@@ -117,69 +118,103 @@ function W.Checkbox(parent, opts)
     return cb
 end
 
--- Row of options bound to a setting, exactly one selected (radio buttons).
--- opts: label, key, choices = { { value, label, tooltip }, ... }, width (per option)
-function W.Choice(parent, opts)
+-- Dropdown bound to a setting, exactly one value selected: gold label, and under it a
+-- button showing the current value that opens a menu of the choices (laid out like
+-- W.Slider). Same button and menu as the sound picker in W.SoundSlot.
+-- opts: label, key, choices = { { value, label, tooltip }, ... }, width (button), tooltip
+function W.Dropdown(parent, opts)
     local holder = CreateFrame("Frame", nil, parent)
-    local optW = opts.width or 150
-    holder:SetSize(optW * #opts.choices, 50)
+    local buttonW = opts.width or 200
+    holder:SetSize(buttonW + 4, 42)
 
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    label:SetPoint("TOPLEFT", 4, 0)
+    label:SetPoint("TOPLEFT")
     label:SetText(opts.label)
 
-    local buttons = {}
-    for i, choice in ipairs(opts.choices) do
-        local cb = CreateFrame("CheckButton", nil, holder, "UICheckButtonTemplate")
-        cb:SetSize(24, 24)
-        cb:SetPoint("TOPLEFT", (i - 1) * optW, -18)
-        if cb.Text then cb.Text:Hide() end
-        local text = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        text:SetPoint("LEFT", cb, "RIGHT", 2, 1)
-        text:SetText(choice.label)
-        cb:SetScript("OnClick", function()
-            ns.SetSetting(opts.key, choice.value)
-            holder:Refresh()
-        end)
-        if choice.tooltip then
-            cb:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(choice.label, 1, 1, 1)
-                GameTooltip:AddLine(choice.tooltip, nil, nil, nil, true)
-                GameTooltip:Show()
-            end)
-            cb:SetScript("OnLeave", GameTooltip_Hide)
+    local function LabelOf(value)
+        for _, choice in ipairs(opts.choices) do
+            if choice.value == value then return choice.label end
         end
-        cb.value = choice.value
-        buttons[i] = cb
+        return tostring(value)
     end
 
+    local button = W.Button(holder, "", buttonW, nil)
+    button:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
+    button:SetScript("OnClick", function(self)
+        if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+        MenuUtil.CreateContextMenu(self, function(_, root)
+            for _, choice in ipairs(opts.choices) do
+                local radio = root:CreateRadio(choice.label,
+                    function() return ns.GetSetting(opts.key) == choice.value end,
+                    function()
+                        ns.SetSetting(opts.key, choice.value)
+                        holder:Refresh()
+                    end)
+                if choice.tooltip and radio.SetTooltip then
+                    radio:SetTooltip(function(tooltip)
+                        tooltip:SetText(choice.label, 1, 1, 1)
+                        tooltip:AddLine(choice.tooltip, nil, nil, nil, true)
+                    end)
+                end
+            end
+        end)
+    end)
+    if opts.tooltip then W.SetTooltip(button, opts.label, opts.tooltip) end
+
     function holder:Refresh()
-        local current = ns.GetSetting(opts.key)
-        for _, cb in ipairs(buttons) do cb:SetChecked(cb.value == current) end
+        button:SetText(LabelOf(ns.GetSetting(opts.key)))
     end
 
     return holder
 end
 
--- Gold label with a row of checkboxes under it, each bound to its own setting
--- (laid out like W.Choice). opts: label, checks = { { key, label, tooltip }, ... }, width (per box)
+-- Gold sub-heading inside a section (same look as the labels of W.CheckboxRow), with a
+-- small gap above it so it doesn't touch the control before it.
+-- opts: label
+local SUBLABEL_TOP = 6
+function W.SubLabel(parent, opts)
+    local holder = CreateFrame("Frame", nil, parent)
+    local label = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    label:SetPoint("TOPLEFT", 4, -SUBLABEL_TOP)
+    label:SetText(opts.label)
+    holder:SetSize(label:GetStringWidth() + 4, 16 + SUBLABEL_TOP)
+    function holder:Refresh() end
+    return holder
+end
+
+-- Gold label with checkboxes under it, each bound to its own setting.
+--   no columns: one row, each box starting `gap` px after the previous one's label
+--   columns:    a grid, `columnWidth` apart, rows `rowHeight` apart
+-- opts: label, checks = { { key, label, tooltip }, ... }, gap, columns, columnWidth, rowHeight
+-- holder.layoutHeight: the height it takes, for the options layout
+local CHECK_ROW_GAP = 18
 function W.CheckboxRow(parent, opts)
     local holder = CreateFrame("Frame", nil, parent)
-    local boxW = opts.width or 200
-    holder:SetSize(boxW * #opts.checks, 50)
+    local gap = opts.gap or CHECK_ROW_GAP
+    local rowH = opts.rowHeight or 30
 
     local label = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     label:SetPoint("TOPLEFT", 4, 0)
     label:SetText(opts.label)
 
     local boxes = {}
+    local x, width = 0, label:GetStringWidth() + 4
     for i, check in ipairs(opts.checks) do
         local cb = W.Checkbox(holder, check)
         cb:SetSize(24, 24)
-        cb:SetPoint("TOPLEFT", (i - 1) * boxW, -18)
+        if opts.columns then
+            local col, row = (i - 1) % opts.columns, math.floor((i - 1) / opts.columns)
+            cb:SetPoint("TOPLEFT", col * (opts.columnWidth or 200), -18 - row * rowH)
+        else
+            cb:SetPoint("TOPLEFT", x, -18)
+            x = x + 24 + 4 + cb.label:GetStringWidth() + gap
+        end
         boxes[i] = cb
     end
+    local rows = opts.columns and math.ceil(#opts.checks / opts.columns) or 1
+    if opts.columns then width = math.max(width, opts.columns * (opts.columnWidth or 200)) end
+    holder:SetSize(math.max(width, x - gap), 18 + rows * rowH)
+    holder.layoutHeight = 18 + rows * rowH + 4
 
     function holder:Refresh()
         for _, cb in ipairs(boxes) do cb:Refresh() end
@@ -191,15 +226,20 @@ end
 -- (grouped by family) and a Test button.
 -- opts: label, key (on/off setting), soundKey (setting holding the catalog key), onTest()
 --   current() (optional): the sound actually used, when it can differ from the setting
+--   width (optional): whole row; the sound button stretches so Test ends at the right edge
 function W.SoundSlot(parent, opts)
     local holder = CreateFrame("Frame", nil, parent)
-    holder:SetSize(600, 28)
+    holder:SetSize(opts.width or 486, 28)
 
     local cb = W.Checkbox(holder, { label = opts.label, key = opts.key })
     cb:SetPoint("LEFT")
 
-    local pick = W.Button(holder, "", 190, nil)
+    local test = W.Button(holder, "Test", 60, function() opts.onTest() end)
+    test:SetPoint("RIGHT")
+
+    local pick = W.Button(holder, "", 0, nil)
     pick:SetPoint("LEFT", 230, 0)
+    pick:SetPoint("RIGHT", test, "LEFT", -6, 0)
     pick:SetScript("OnClick", function(self)
         if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
         local function Current() return opts.current and opts.current() or ns.GetSetting(opts.soundKey) end
@@ -228,9 +268,6 @@ function W.SoundSlot(parent, opts)
             end
         end)
     end)
-
-    local test = W.Button(holder, "Test", 60, function() opts.onTest() end)
-    test:SetPoint("LEFT", pick, "RIGHT", 6, 0)
 
     function holder:Refresh()
         cb:Refresh()
