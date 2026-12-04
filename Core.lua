@@ -371,12 +371,20 @@ function ns.SetMark(key, kind)
     ns.Fire("MARKS_CHANGED", key, kind)
 end
 
+-- Sort comparator for marks: newest `at` first, then by name (also for marks without a time).
+function ns.NewestFirst(atA, keyA, atB, keyB)
+    atA, atB = atA or 0, atB or 0
+    if atA ~= atB then return atA > atB end
+    return keyA:lower() < keyB:lower()
+end
+
+-- Keys marked `kind`, most recently marked first
 function ns.GetSortedKeys(kind)
-    local list = {}
-    for key, entry in pairs(ns.db.marks) do
+    local marks, list = ns.db.marks, {}
+    for key, entry in pairs(marks) do
         if entry.kind == kind then list[#list + 1] = key end
     end
-    table.sort(list, function(a, b) return a:lower() < b:lower() end)
+    table.sort(list, function(a, b) return ns.NewestFirst(marks[a].at, a, marks[b].at, b) end)
     return list
 end
 

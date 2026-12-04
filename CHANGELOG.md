@@ -2,6 +2,10 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## 0.10.2
+
+- Mark lists show the most recently marked players first, instead of alphabetically. Changing a player's mark moves them to the top of their new list. Shared marks sort by when you received them; shared marks from before this version sit at the bottom until their owner's list is sent again.
+
 ## 0.10.1
 
 - Nearby lists show the most recently seen players first, instead of alphabetically. Marked players still come first (toxic, aggressive, friendly), and players in sight still come before ones fading out.

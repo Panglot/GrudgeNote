@@ -80,11 +80,20 @@ function Peers.Apply(owner, name, channel, rev, since, full, entries, btag, rela
         copy = { marks = {}, via = {} }
         All()[owner] = copy
     end
-    if full then wipe(copy.marks) end
+    -- `at` is when we first got this mark from this owner (lists sort newest first);
+    -- an unchanged mark keeps its time, also across a full replace.
+    local old = copy.marks
+    if full then copy.marks = {} end
+    local now = Now()
     for _, e in ipairs(entries) do
-        copy.marks[e.key:lower()] = e.kind and { key = e.key, kind = e.kind } or nil
+        local lower = e.key:lower()
+        local prev = old[lower]
+        copy.marks[lower] = e.kind and {
+            key = e.key, kind = e.kind,
+            at = (prev and prev.kind == e.kind and prev.at) or now,
+        } or nil
     end
-    copy.rev, copy.name, copy.seen = rev, name, Now()
+    copy.rev, copy.name, copy.seen = rev, name, now
     copy.relayed = relayed or nil
     if btag then copy.btag = btag end
     copy.via[channel] = true
@@ -137,15 +146,20 @@ local function Rebuild()
             if ns.STYLES[m.kind] then
                 local s = shared[lower]
                 if not s then
-                    s = { key = m.key, votes = {} }
+                    s = { key = m.key, votes = {}, times = {} }
                     shared[lower] = s
                 end
                 s.votes[m.kind] = s.votes[m.kind] or {}
                 table.insert(s.votes[m.kind], copy.name or "?")
+                s.times[m.kind] = math.max(s.times[m.kind] or 0, m.at or 0)
             end
         end
     end
-    for _, s in pairs(shared) do s.kind = Peers.Vote(s.votes) end
+    for _, s in pairs(shared) do
+        s.kind = Peers.Vote(s.votes)
+        s.at = s.times[s.kind] -- latest vote for the winning kind
+        s.times = nil
+    end
 end
 
 -- -> { key, kind, votes } or nil
@@ -155,13 +169,13 @@ function Peers.GetShared(key)
     return shared[key:lower()]
 end
 
--- Shared marks whose vote result is `kind`, sorted by name
+-- Shared marks whose vote result is `kind`, newest first
 function Peers.GetSortedShared(kind)
     if not shared then Rebuild() end
     local list = {}
     for _, s in pairs(shared) do
         if s.kind == kind then list[#list + 1] = s end
     end
-    table.sort(list, function(a, b) return a.key:lower() < b.key:lower() end)
+    table.sort(list, function(a, b) return ns.NewestFirst(a.at, a.key, b.at, b.key) end)
     return list
 end
