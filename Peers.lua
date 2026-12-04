@@ -16,6 +16,9 @@
 --   marks = { [lower key] = { key = "First-Second", kind = "toxic" } },
 -- }
 --
+-- The player can exclude owners (GrudgeNoteDB.excluded[owner] = true): their copy keeps
+-- syncing and is still passed on, but its marks don't count in shared marks.
+--
 -- Fires "PEERS_CHANGED" whenever shared marks may have changed.
 
 local _, ns = ...
@@ -60,6 +63,44 @@ end
 function Peers.CountMarks(copy)
     local n = 0
     for _ in pairs(copy.marks) do n = n + 1 end
+    return n
+end
+
+-- -> { [kind] = count } of the copy's marks
+function Peers.CountByKind(copy)
+    local counts = {}
+    for _, m in pairs(copy.marks) do counts[m.kind] = (counts[m.kind] or 0) + 1 end
+    return counts
+end
+
+---------------------------------------------------------------------------
+-- Excluded owners: the player hides someone's list from their shared marks
+---------------------------------------------------------------------------
+function Peers.IsExcluded(owner) return ns.db.excluded[owner] == true end
+
+function Peers.SetExcluded(owner, on)
+    if not Peers.IsValidOwner(owner) or Peers.IsExcluded(owner) == (on and true or false) then return end
+    ns.db.excluded[owner] = on and true or nil
+    Changed()
+end
+
+-- Includes every owner with a copy again (excluded owners without a copy stay excluded)
+function Peers.IncludeAll()
+    local changed = false
+    for owner in pairs(All()) do
+        if Peers.IsExcluded(owner) then
+            ns.db.excluded[owner] = nil
+            changed = true
+        end
+    end
+    if changed then Changed() end
+end
+
+function Peers.CountExcluded()
+    local n = 0
+    for owner in pairs(All()) do
+        if Peers.IsExcluded(owner) then n = n + 1 end
+    end
     return n
 end
 
@@ -139,21 +180,26 @@ function Peers.Vote(votes)
     return best
 end
 
+-- Adds one copy's marks to `shared` as votes
+local function AddVotes(copy)
+    for lower, m in pairs(copy.marks) do
+        if ns.STYLES[m.kind] then
+            local s = shared[lower]
+            if not s then
+                s = { key = m.key, votes = {}, times = {} }
+                shared[lower] = s
+            end
+            s.votes[m.kind] = s.votes[m.kind] or {}
+            table.insert(s.votes[m.kind], copy.name or "?")
+            s.times[m.kind] = math.max(s.times[m.kind] or 0, m.at or 0)
+        end
+    end
+end
+
 local function Rebuild()
     shared = {}
-    for _, copy in pairs(All()) do
-        for lower, m in pairs(copy.marks) do
-            if ns.STYLES[m.kind] then
-                local s = shared[lower]
-                if not s then
-                    s = { key = m.key, votes = {}, times = {} }
-                    shared[lower] = s
-                end
-                s.votes[m.kind] = s.votes[m.kind] or {}
-                table.insert(s.votes[m.kind], copy.name or "?")
-                s.times[m.kind] = math.max(s.times[m.kind] or 0, m.at or 0)
-            end
-        end
+    for owner, copy in pairs(All()) do
+        if not Peers.IsExcluded(owner) then AddVotes(copy) end
     end
     for _, s in pairs(shared) do
         s.kind = Peers.Vote(s.votes)

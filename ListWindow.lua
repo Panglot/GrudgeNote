@@ -1,7 +1,7 @@
 -- Window with one column per mark kind. Two views:
 --   mine:   your own list, with an add-by-name input and remove buttons
 --   shared: marks from other players' synced lists (Peers), read-only, with who marked
---           them in the row tooltip
+--           them in the row tooltip, and a Contributors button to exclude players' lists
 
 local _, ns = ...
 local W = ns.Widgets
@@ -175,10 +175,18 @@ end
 ---------------------------------------------------------------------------
 -- Window
 ---------------------------------------------------------------------------
+local function SharedTitle()
+    local excluded = ns.Peers.CountExcluded()
+    if excluded == 0 then return "Grudge Note: shared lists" end
+    return ("Grudge Note: shared lists |cffb0b0b0(%d player%s excluded)|r"):format(excluded,
+        excluded == 1 and "" or "s")
+end
+
 local function Refresh()
     if not window or not window:IsShown() then return end
-    window.title:SetText(mode == "shared" and "Grudge Note: shared lists" or "Grudge Note")
+    window.title:SetText(mode == "shared" and SharedTitle() or "Grudge Note")
     window.toggle:SetText(mode == "shared" and "My lists" or "Shared lists")
+    window.contributors:SetShown(mode == "shared")
     for _, col in ipairs(window.columns) do RefreshColumn(col) end
 end
 
@@ -208,6 +216,12 @@ local function CreateWindow()
 
     local settings = W.Button(f, "Settings", 90, function() ns.OpenSettings() end)
     settings:SetPoint("BOTTOMRIGHT", -PAD, 12)
+
+    f.contributors = W.Button(f, "Contributors", 110, function() ns.OpenContributors() end)
+    f.contributors:SetPoint("RIGHT", settings, "LEFT", -6, 0)
+    W.SetTooltip(f.contributors, "Contributors",
+        "Everyone whose list is in your shared marks. Untick a player to hide their marks, "
+        .. "for example someone who marks everyone.")
 
     local import = W.Button(f, "Import", 90, function() ns.OpenImport() end)
     import:SetPoint("BOTTOMLEFT", PAD, 12)

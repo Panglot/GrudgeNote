@@ -35,6 +35,8 @@ local function Build()
                 .. "Aggressive 2, Friendly 1. The highest total wins, a tie goes to the friendlier mark.",
             "- The list window's \"Shared lists\" button shows all shared marks. Hover a name to see "
                 .. "who marked it.",
+            "- Someone marking everyone? In the shared lists, click \"Contributors\" and untick them: "
+                .. "their marks stop counting for you. Tick them again any time.",
             "- Changes arrive within seconds. If you were offline, you catch up a few seconds after logging in.",
             "- Turn it on or off, or hide shared marks, in the Sharing section of the options.",
         },

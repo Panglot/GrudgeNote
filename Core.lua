@@ -129,6 +129,9 @@ ns.DEFAULTS = {
     sync = { rev = 0, prunedUpTo = 0 },
     -- Copies of other players' lists, by owner id. Managed by Peers.lua.
     peers = {},
+    -- Owners whose lists the player excluded from shared marks: [owner] = true (Peers.lua).
+    -- Kept after their copy is deleted, so they stay excluded if they come back.
+    excluded = {},
     -- Version of the sync popup the player answered (SyncPrompt.lua). 0 = not asked yet.
     syncPrompt = 0,
     settings = {
@@ -369,6 +372,15 @@ function ns.SetMark(key, kind)
         ns.Print(key .. (kind and (" marked " .. ns.STYLES[kind].label) or " mark removed"))
     end
     ns.Fire("MARKS_CHANGED", key, kind)
+end
+
+-- Server time `t` as "5 min ago", "3 h ago"...
+function ns.FormatAgo(t)
+    local s = math.max(0, Now() - (t or 0))
+    if s < 90 then return s .. " s ago" end
+    if s < 5400 then return math.floor(s / 60 + 0.5) .. " min ago" end
+    if s < 129600 then return math.floor(s / 3600 + 0.5) .. " h ago" end
+    return math.floor(s / 86400 + 0.5) .. " days ago"
 end
 
 -- Sort comparator for marks: newest `at` first, then by name (also for marks without a time).

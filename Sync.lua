@@ -468,14 +468,6 @@ end)
 ---------------------------------------------------------------------------
 -- /gn sync
 ---------------------------------------------------------------------------
-local function Ago(t)
-    local s = math.max(0, (GetServerTime and GetServerTime() or time()) - (t or 0))
-    if s < 90 then return s .. " s ago" end
-    if s < 5400 then return math.floor(s / 60 + 0.5) .. " min ago" end
-    if s < 129600 then return math.floor(s / 3600 + 0.5) .. " h ago" end
-    return math.floor(s / 86400 + 0.5) .. " days ago"
-end
-
 local function Find(name)
     for _, ch in ipairs(channels) do
         if ch.name == name then return ch end
@@ -522,8 +514,8 @@ function Sync.PrintStatus()
         for c in pairs(copy.via) do via[#via + 1] = c end
         table.sort(via)
         ns.Print(("  %s: %d marks, revision %d, updated %s (%s%s, %s)"):format(tostring(copy.name),
-            Peers.CountMarks(copy), copy.rev or 0, Ago(copy.seen), table.concat(via, "+"),
-            copy.relayed and ", relayed" or "", owner))
+            Peers.CountMarks(copy), copy.rev or 0, ns.FormatAgo(copy.seen), table.concat(via, "+"),
+            (copy.relayed and ", relayed" or "") .. (Peers.IsExcluded(owner) and ", excluded" or ""), owner))
     end
     local s = Comm.GetStats()
     if s.queued > 0 then ns.Print(s.queued .. " messages waiting to be sent") end

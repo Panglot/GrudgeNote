@@ -2,6 +2,10 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## 0.11.0
+
+- **Exclude a player's list.** The shared lists have a new "Contributors" button: it shows everyone whose list is in your shared marks, with how many Toxic, Aggressive and Friendly marks each has (most marks first). Untick a player and their marks no longer count in your shared lists, nameplates, tooltips and alerts. Their list keeps syncing, so ticking them again brings their marks straight back. Exclusions are per player (all their characters), only affect you, and stay if that player leaves and comes back.
+
 ## 0.10.2
 
 - Mark lists show the most recently marked players first, instead of alphabetically. Changing a player's mark moves them to the top of their new list. Shared marks sort by when you received them; shared marks from before this version sit at the bottom until their owner's list is sent again.

@@ -15,7 +15,7 @@ Reference for working on Grudge Note: how it's built, hidden commands, facts tes
 | `Nearby.lua` | Which players are near (no UI). Fires `NEARBY_*` events. |
 | `NearbyWindow.lua` | The nearby lists (one window class, two lists). |
 | `Sounds.lua`, `Alerts.lua` | Sound catalog; when to play an alert. |
-| `ListWindow.lua`, `Options.lua`, `Help.lua`, `Widgets.lua`, `Visuals.lua` | UI. `Options.lua` is data driven (`SECTIONS`). |
+| `ListWindow.lua`, `Contributors.lua`, `Options.lua`, `Help.lua`, `Widgets.lua`, `Visuals.lua` | UI. `Contributors.lua`: who shares a list with you, checkboxes to exclude owners. `Options.lua` is data driven (`SECTIONS`). |
 | `Debug.lua`, `CommTest.lua` | Hidden test commands. |
 
 ## Hidden commands
@@ -46,7 +46,8 @@ Not in the in-game help for players. `/gn dev` prints this list in game.
 
 - Every player publishes **only their own list**. Received lists are kept as **separate copies, one per owner**, never merged into the personal list or each other.
 - **Owner = install:** a random 8-hex ID per account (`sync.owner`), so alts count once and never get their own list back.
-- **Display:** your own mark wins, otherwise the **weighted vote** of all copies: Toxic 4, Aggressive 2, Friendly 1 (`voteWeight`), highest total wins, a tie goes to the friendlier kind.
+- **Exclusion:** the player can untick an owner in the Contributors window (`excluded[owner] = true`). Their copy keeps syncing and is still passed on (exclusion is the player's own view, not a sharing rule); it just doesn't vote. Keyed by owner, so it covers all their characters and survives the copy being deleted.
+- **Display:** your own mark wins, otherwise the **weighted vote** of all non-excluded copies: Toxic 4, Aggressive 2, Friendly 1 (`voteWeight`), highest total wins, a tie goes to the friendlier kind.
 - **Trust:** owner IDs and names can't be verified; the boundary is "your guild and your mutual friends". Faked lists (also relayed ones) are an accepted risk for a friend-circle addon: the only safeguard is that the owner's own list replaces any copy as soon as they are online. Revisit if the addon spreads beyond that.
 - **Nothing is sent or accepted** before the sync popup is answered.
 - **Copies are deleted** when their owner leaves your guild, is no longer your friend (character or BattleTag), or that channel's sync is turned off, with one chat line giving the reason. Safety: "you left the guild" must still hold after 10 s (`IsInGuild()` flickers on loading); members are only judged gone on a complete roster / friend list.
@@ -83,6 +84,7 @@ GrudgeNoteDB = {
   sync  = { owner = "02a6e762", rev = 42, prunedUpTo = 0 },
   peers = { [owner] = { name, rev, via = { guild = true, friends = true }, seen, btag, relayed, tagHash,
                         marks = { [lower key] = { key, kind } } } },
+  excluded = { [owner] = true }, -- owners whose copies don't count in shared marks
   syncPrompt = 2,           -- popup version answered, 0 = not asked
   settings = { ... },       -- only values the player changed; see Settings below
   settingsVersion = 1,      -- how many SETTINGS_MIGRATIONS (Core.lua) have run
