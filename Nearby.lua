@@ -215,11 +215,15 @@ end
 local kindRank = {}
 for i, kind in ipairs(ns.KIND_ORDER) do kindRank[kind] = i end
 
--- Marked first (worst kind first), then in sight before fading, then name.
+-- Marked first (worst kind first), then in sight before fading, then most
+-- recently seen first. Players in sight share lastSeen (same scan), so newest
+-- arrival breaks that tie; the name only keeps the order stable.
 local function Before(a, b)
     local ra, rb = kindRank[a.kind] or 99, kindRank[b.kind] or 99
     if ra ~= rb then return ra < rb end
     if a.inRange ~= b.inRange then return a.inRange end
+    if a.lastSeen ~= b.lastSeen then return a.lastSeen > b.lastSeen end
+    if a.firstSeen ~= b.firstSeen then return a.firstSeen > b.firstSeen end
     return a.name:lower() < b.name:lower()
 end
 

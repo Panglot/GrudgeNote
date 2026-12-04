@@ -2,6 +2,10 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## 0.10.1
+
+- Nearby lists show the most recently seen players first, instead of alphabetically. Marked players still come first (toxic, aggressive, friendly), and players in sight still come before ones fading out.
+
 ## 0.10.0
 
 - **Relaying:** shared lists now reach you even when their owner is never online at the same time as you. Players pass on the lists they have: guild lists only within the guild, friends' lists only to people who are friends with that list's owner. As soon as the owner is online, their own list replaces any passed-on copy. Needs 0.10.0 on both sides; older versions keep syncing as before.
