@@ -74,3 +74,7 @@ if (-not $dirty -and -not $tagExists) {
 
 Write-Host "`nBuilt $dest with $($entries.Count) files:"
 $entries | ForEach-Object { Write-Host "  $_" }
+
+if (git remote) {
+    Write-Host "`nPush the release to GitHub:`n  git push origin main`n  git push origin $tag"
+}
