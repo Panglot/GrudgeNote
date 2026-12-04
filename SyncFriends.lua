@@ -14,6 +14,13 @@
 --     names we whispered moments ago.
 --   - Battle.net ids change every session, so copies remember the BattleTag (Peers.Apply)
 --     to tell later whether their owner is still a friend.
+--   - Relaying: copies that came through friends are passed on to friends, never to the
+--     guild. A guildmate who syncs with the guild only gets the ones that didn't also come
+--     through the guild (the guild passes those on). A relayed copy is only taken if its
+--     owner is on our own friends list: by name for character friends, by a hash of the
+--     BattleTag for Battle.net friends (offline friends have no character to match, and the
+--     plain BattleTag is never sent). Someone who removed us but whom we still list gets
+--     through: we can only check our own list.
 
 local _, ns = ...
 local Sync = ns.Sync
@@ -22,6 +29,7 @@ local Friends = {
     name       = "friends",
     tag        = "F1",
     setting    = "syncFriends",
+    relayYieldsTo = "guild", -- copies that came through the guild are relayed there, not here
     -- after the guild's hello answers (1 to 10 s) arrived, so guildmates who sync there are
     -- known and don't get a second hello here
     loginDelay = Sync.LOGIN_DELAY + 15,
@@ -132,6 +140,7 @@ local function ReadBNetFriends(l)
             local tag = info.battleTag
             if not tag or tag == "" or ns.issecret(tag) then tag = NO_TAG end
             l.tags[tag] = true
+            if tag ~= NO_TAG then l.tagByHash[Friends.TagHash(tag)] = tag end
             local g = info.gameAccountInfo
             local key = g and g.isOnline and g.clientProgram == wow and g.gameAccountID
                 and (g.wowProjectID == nil or g.wowProjectID == WOW_PROJECT_ID) and BNetKey(g)
@@ -156,6 +165,7 @@ local function Lists()
         tags    = {}, -- BattleTag -> true: every Battle.net friend
         byGame  = {}, -- game account id -> { key, tag, id }: Battle.net friends in WoW Forever, same faction
         bnChars = {}, -- lower key -> same entry, by their current character
+        tagByHash = {}, -- Friends.TagHash(BattleTag) -> BattleTag, for relayed copies
         otherFaction = 0, -- online friends skipped for their faction (or an unknown one)
     }
     ReadCharacterFriends(l)
@@ -238,6 +248,62 @@ local function RequestFriends()
 end
 
 function Friends.OnEnabled() RequestFriends() end
+
+---------------------------------------------------------------------------
+-- Relaying (Sync.lua)
+---------------------------------------------------------------------------
+-- Two 32-bit string hashes, 16 hex digits. Lets a friend recognise one of their Battle.net
+-- friends without the BattleTag itself being sent. Not cryptographic: a determined guesser
+-- could still test likely tags against it.
+local TWO32 = 4294967296
+local function Hex32(n) return ("%04x%04x"):format(math.floor(n / 65536), n % 65536) end
+
+function Friends.TagHash(btag)
+    if not btag or btag == NO_TAG then return end
+    local s = "GrudgeNote:" .. btag
+    local a, b = 5381, 7
+    for i = 1, #s do
+        local c = s:byte(i)
+        a = (a * 33 + c) % TWO32
+        b = (b * 65599 + c) % TWO32
+    end
+    return Hex32(a) .. Hex32(b)
+end
+
+function Friends.OwnTagHash()
+    if not BNGetInfo then return end
+    local ok, _, btag = pcall(BNGetInfo)
+    if ok and type(btag) == "string" and btag ~= "" and not ns.issecret(btag) then
+        return Friends.TagHash(btag)
+    end
+end
+
+-- Unlike Broadcast, this reaches guildmates too: they get the copies the guild doesn't relay
+function Friends.SendToEach(bodyFor)
+    local l = Lists()
+    for id, f in pairs(l.byGame) do
+        local body = bodyFor(f.key)
+        if body then Sync.Send(Friends, "BNET", id, body) end
+    end
+    for lower, key in pairs(l.online) do
+        if not l.bnChars[lower] then
+            local body = bodyFor(key)
+            if body then Whisper(key, body) end
+        end
+    end
+end
+
+function Friends.CanRelay(copy, toKey)
+    if not copy.via.friends then return false end
+    return not (toKey and copy.via.guild and OnGuild(toKey))
+end
+
+function Friends.AcceptRelay(ownerName, hash)
+    local l = Lists()
+    local tag = hash ~= "" and l.tagByHash[hash]
+    if tag then return true, tag end
+    if l.chars[ownerName:lower()] then return true end
+end
 
 function Friends.Status()
     local l = Lists()

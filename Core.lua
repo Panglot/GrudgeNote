@@ -391,22 +391,36 @@ function ns.CountMarks()
     return total, counts
 end
 
+-- What merging incoming entry `e` ({ key, kind, at, by }) would do, newest change per
+-- player wins: "added", "updated", "same" (already marked like that) or "older".
+local function MergeResult(e)
+    local cur = ns.GetEntry(e.key)
+    if not cur or (not cur.kind and (e.at or 0) > (cur.at or 0)) then
+        return cur and "updated" or "added"
+    elseif cur.kind == e.kind then
+        return "same"
+    elseif (e.at or 0) > (cur.at or 0) then
+        return "updated"
+    end
+    return "older" -- you changed or removed this player more recently
+end
+
+-- Stats { added, updated, same, older } a merge of `list` would give, without changing anything.
+function ns.PreviewMerge(list)
+    local stats = { added = 0, updated = 0, same = 0, older = 0 }
+    for _, e in ipairs(list) do
+        local result = MergeResult(e)
+        stats[result] = stats[result] + 1
+    end
+    return stats
+end
+
 -- Merge incoming entries ({ key, kind, at, by }), newest change per player wins.
 -- Returns stats { added, updated, same, older }.
 function ns.MergeEntries(list)
     local stats = { added = 0, updated = 0, same = 0, older = 0 }
     for _, e in ipairs(list) do
-        local cur = ns.GetEntry(e.key)
-        local result
-        if not cur or (not cur.kind and (e.at or 0) > (cur.at or 0)) then
-            result = cur and "updated" or "added"
-        elseif cur.kind == e.kind then
-            result = "same"
-        elseif (e.at or 0) > (cur.at or 0) then
-            result = "updated"
-        else
-            result = "older" -- you changed or removed this player more recently
-        end
+        local result = MergeResult(e)
         if result == "added" or result == "updated" then
             Store(e.key, { kind = e.kind, at = e.at, by = e.by })
         end

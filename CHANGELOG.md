@@ -2,6 +2,16 @@
 
 Paste the section for a release into the CurseForge changelog field when uploading.
 
+## 0.10.0
+
+- **Relaying:** shared lists now reach you even when their owner is never online at the same time as you. Players pass on the lists they have: guild lists only within the guild, friends' lists only to people who are friends with that list's owner. As soon as the owner is online, their own list replaces any passed-on copy. Needs 0.10.0 on both sides; older versions keep syncing as before.
+- **Clearer import.** Before you click, the import window shows what Merge will do ("3 new, 9 already on your list"). After Merge or Replace the result stays in the window, not only in chat, and the buttons wait for new text, so the same string isn't imported twice by accident.
+- If part of an import string can't be read, the window says the text was probably cut off. WoW chat cuts long messages: share export strings on Discord or similar.
+- The export text is selected again whenever you click it, so Ctrl+C always copies all of it.
+- No size limit on pasted import strings.
+- Guild sync waits for the guild roster before asking guildmates for their lists. Before, answers arriving while the roster was still loading were ignored, and shared lists could stay empty until the next check 15 minutes later.
+- An empty "Shared lists" view explains when lists arrive (when guildmates or friends with Grudge Note are online with you, up to a minute after login), or says that sync is off.
+
 ## 0.9.0
 
 - **List styles** for the nearby lists: Transparent (new default: title bar and rows only, no background behind the rows), Minimalist (the old look) and WoW (gold border like the game's windows). Pick one in Options > Nearby lists or from Style in the list's right-click menu.

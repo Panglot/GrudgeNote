@@ -1,10 +1,13 @@
 -- Guild channel for Sync.lua: hellos and live changes go to the guild channel, replies by
 -- whisper. Only guildmates are accepted, and copies are dropped when their owner left.
+-- Relaying: copies that came through the guild are passed on to guildmates, and only
+-- copies of guildmates are taken.
 
 local _, ns = ...
 local Sync = ns.Sync
 
 local LEAVE_CONFIRM = 10 -- seconds "not in a guild" must last before copies are dropped
+local ROSTER_GRACE  = 30 -- seconds after login the channel works even without a roster
 
 local Guild = {
     name              = "guild",
@@ -18,6 +21,7 @@ local Guild = {
 -- Roster: whispers are only accepted from guildmates
 ---------------------------------------------------------------------------
 local roster, rosterLoaded, rosterComplete, inGuild = {}, false, false, false
+local rosterGrace = false -- ROSTER_GRACE has passed since login
 
 function Guild.IsMember(key)
     return key ~= nil and roster[key:lower()] == true
@@ -37,6 +41,7 @@ local function RebuildRoster()
     end
     rosterLoaded = true
     rosterComplete = found == total
+    Sync.ChannelReady(Guild)
 end
 
 local function RequestRoster()
@@ -67,6 +72,20 @@ function Guild.Reply(sender, _, body) Sync.Send(Guild, "WHISPER", sender, body) 
 
 function Guild.OnEnabled() RequestRoster() end
 
+-- Whispered answers are only accepted from guildmates, so wait for the roster. If it never
+-- arrives, work without it after ROSTER_GRACE (guild channel messages still get through).
+function Guild.IsReady() return rosterLoaded or rosterGrace end
+
+-- Relaying (Sync.lua): everyone in the guild may have the guild's copies, so one broadcast
+function Guild.SendToEach(bodyFor)
+    local body = bodyFor(nil)
+    if body then Guild.Broadcast(body) end
+end
+
+function Guild.CanRelay(copy) return copy.via.guild == true end
+
+function Guild.AcceptRelay(ownerName) return Guild.IsMember(ownerName) or nil end
+
 function Guild.Status()
     return ("in a guild: %s, roster: %s"):format(IsInGuild() and "yes" or "no",
         not rosterLoaded and "not loaded" or rosterComplete and "complete" or "partial")
@@ -84,6 +103,10 @@ ns.OnGameEvent("PLAYER_ENTERING_WORLD", function()
     started = true
     inGuild = IsInGuild()
     RequestRoster()
+    C_Timer.After(ROSTER_GRACE, function()
+        rosterGrace = true
+        Sync.ChannelReady(Guild)
+    end)
 end)
 
 ns.OnGameEvent("GUILD_ROSTER_UPDATE", function()
@@ -99,7 +122,7 @@ ns.OnGameEvent("PLAYER_GUILD_UPDATE", function()
     local now = IsInGuild()
     if now and not inGuild then
         RequestRoster()
-        C_Timer.After(Sync.LOGIN_DELAY, function() Sync.Hello(Guild, true) end)
+        C_Timer.After(Sync.LOGIN_DELAY, function() Sync.HelloWhenReady(Guild) end)
     elseif not now and inGuild then
         C_Timer.After(LEAVE_CONFIRM, function()
             if IsInGuild() then return end

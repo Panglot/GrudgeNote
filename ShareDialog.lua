@@ -4,7 +4,7 @@ local _, ns = ...
 local W = ns.Widgets
 local Share = ns.Share
 
-local WIDTH, HEIGHT, PAD = 480, 340, 16
+local WIDTH, HEIGHT, PAD = 480, 380, 16
 local dialog
 
 local function SetStatus(text, r, g, b)
@@ -12,16 +12,40 @@ local function SetStatus(text, r, g, b)
     dialog.status:SetTextColor(r or 1, g or 0.82, b or 0)
 end
 
+-- Merge stats -> "3 new, 9 already on your list". `addedWord` differs before / after merging.
+local function DescribeMerge(stats, addedWord)
+    local parts = {}
+    local function Add(count, text)
+        if count > 0 then parts[#parts + 1] = count .. " " .. text end
+    end
+    Add(stats.added, addedWord)
+    Add(stats.updated, "changed")
+    Add(stats.same, "already on your list")
+    Add(stats.older, "kept as is (you changed them more recently)")
+    return table.concat(parts, ", ")
+end
+
+-- Unreadable entries almost always mean the text was cut off on the way (e.g. WoW chat).
+local function UnreadableNote(bad)
+    if bad == 0 then return "" end
+    return ("\n%d unreadable, ignored: the text may have been cut off. Send it outside WoW chat."):format(bad)
+end
+
 ---------------------------------------------------------------------------
 -- Import actions
 ---------------------------------------------------------------------------
+-- After an import the result stays in the window; the buttons wait for new text,
+-- so the same string can't be imported twice by accident.
+local function ShowImportResult(text)
+    ns.Print("import: " .. text)
+    dialog.parsed = nil
+    dialog.merge:SetEnabled(false)
+    dialog.replace:SetEnabled(false)
+    SetStatus("Done: " .. text, 0.4, 1, 0.4)
+end
+
 local function Merge()
-    local stats = ns.MergeEntries(dialog.parsed)
-    local msg = ("import: %d added, %d changed"):format(stats.added, stats.updated)
-    if stats.same > 0 then msg = msg .. (", %d already marked"):format(stats.same) end
-    if stats.older > 0 then msg = msg .. (", %d skipped (you changed them more recently)"):format(stats.older) end
-    ns.Print(msg)
-    dialog:Hide()
+    ShowImportResult(DescribeMerge(ns.MergeEntries(dialog.parsed), "added"))
 end
 
 StaticPopupDialogs.GRUDGENOTE_REPLACE = {
@@ -30,8 +54,7 @@ StaticPopupDialogs.GRUDGENOTE_REPLACE = {
     button2 = NO,
     OnAccept = function()
         ns.ReplaceEntries(dialog.parsed)
-        ns.Print(("import: lists replaced (%s)"):format(Share.Describe(dialog.parsed)))
-        dialog:Hide()
+        ShowImportResult(("lists replaced (%s)"):format(Share.Describe(dialog.parsed)))
     end,
     timeout = 0,
     whileDead = true,
@@ -54,10 +77,17 @@ local function ParseInput()
     elseif #entries == 0 then
         SetStatus("the string contains no players", 1, 0.4, 0.4)
     else
-        local text = "Found " .. Share.Describe(entries)
-        if badOrErr > 0 then text = text .. (" (%d unreadable, ignored)"):format(badOrErr) end
-        SetStatus(text, 0.4, 1, 0.4)
+        local stats = ns.PreviewMerge(entries)
+        local text = ("Found %s\nMerge: %s"):format(Share.Describe(entries), DescribeMerge(stats, "new"))
+        local nothingNew = stats.added + stats.updated == 0
+        SetStatus(text .. UnreadableNote(badOrErr), nothingNew and 1 or 0.4, nothingNew and 0.82 or 1,
+            nothingNew and 0 or 0.4)
     end
+end
+
+-- Export text stays fully selected, so Ctrl+C always copies all of it
+local function SelectAllForExport(edit)
+    if dialog.mode == "export" then edit:HighlightText() end
 end
 
 ---------------------------------------------------------------------------
@@ -88,7 +118,7 @@ local function CreateDialog()
 
     local box = CreateFrame("Frame", nil, f)
     box:SetPoint("TOPLEFT", PAD, -56)
-    box:SetPoint("BOTTOMRIGHT", -PAD, 66)
+    box:SetPoint("BOTTOMRIGHT", -PAD, 100)
     local bg = box:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(0, 0, 0, 0.5)
@@ -103,26 +133,30 @@ local function CreateDialog()
     edit:SetWidth(WIDTH - PAD * 2 - 32)
     edit:SetAutoFocus(false)
     edit:SetMaxLetters(0)
+    if edit.SetMaxBytes then edit:SetMaxBytes(0) end -- no size cap on pasted strings
     edit:SetScript("OnEscapePressed", function() f:Hide() end)
     edit:SetScript("OnTextChanged", function(self, userInput)
         if f.mode == "export" then
             if userInput then -- keep the export text intact
                 self:SetText(f.exportText)
-                self:HighlightText()
+                SelectAllForExport(self)
             end
         else
             ParseInput()
         end
     end)
+    edit:SetScript("OnEditFocusGained", SelectAllForExport)
+    edit:SetScript("OnMouseUp", SelectAllForExport) -- a click would otherwise clear the selection
     scroll:SetScrollChild(edit)
     box:EnableMouse(true)
     box:SetScript("OnMouseDown", function() edit:SetFocus() end)
     f.edit = edit
 
-    f.status = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.status = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     f.status:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 2, -8)
     f.status:SetPoint("RIGHT", -PAD, 0)
     f.status:SetJustifyH("LEFT")
+    f.status:SetJustifyV("TOP")
 
     f.close = W.Button(f, CLOSE, 90, function() f:Hide() end)
     f.close:SetPoint("BOTTOMRIGHT", -PAD, 12)
@@ -169,7 +203,7 @@ local function Open(mode)
         dialog.exportText = Share.Export()
         local total = ns.CountMarks()
         dialog.title:SetText("Grudge Note - Export")
-        dialog.info:SetText("Copy the text below (Ctrl+C) and send it to your friends or guild.")
+        dialog.info:SetText("Copy it (Ctrl+C) and share it on Discord or similar. WoW chat cuts long text.")
         dialog.edit:SetText(dialog.exportText)
         SetStatus(("%d player%s exported"):format(total, total == 1 and "" or "s"))
     end

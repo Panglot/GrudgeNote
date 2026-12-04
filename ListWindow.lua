@@ -89,9 +89,18 @@ end
 -- Columns
 ---------------------------------------------------------------------------
 local EMPTY_TEXT = {
-    mine   = "No players yet.\nRight-click a player to mark them.",
-    shared = "No shared marks yet.\nGuild sync: /gn sync on",
+    mine    = "No players yet.\nRight-click a player to mark them.",
+    shared  = "No shared marks yet.\nLists arrive when guildmates or friends\nwith Grudge Note are online with you,\nup to a minute after login.",
+    syncOff = "No shared marks: sync is off.\nTurn it on in Options > Sharing.",
 }
+
+local function EmptyText()
+    if mode == "mine" then return EMPTY_TEXT.mine end
+    for _, ch in ns.Sync.Channels() do
+        if ns.Sync.IsEnabled(ch) then return EMPTY_TEXT.shared end
+    end
+    return EMPTY_TEXT.syncOff
+end
 
 local function RefreshColumn(col)
     local shared = mode == "shared"
@@ -113,7 +122,7 @@ local function RefreshColumn(col)
     col.header:SetText(("%s%s |cffb0b0b0(%d)|r"):format(shared and "Shared " or "",
         ns.STYLES[col.kind].label, #items))
     col.header:SetTextColor(unpack(ns.GetStyle(col.kind, shared).text))
-    col.empty:SetText(EMPTY_TEXT[mode])
+    col.empty:SetText(EmptyText())
     col.empty:SetShown(#items == 0)
     col.input:SetShown(not shared)
     col.add:SetShown(not shared)
@@ -223,3 +232,4 @@ end
 
 ns.On("MARKS_CHANGED", Refresh)
 ns.On("PEERS_CHANGED", Refresh)
+ns.On("SETTINGS_CHANGED", Refresh) -- sync turned on / off changes the empty text

@@ -5,11 +5,14 @@
 -- and never touch the personal list.
 --
 -- Saved as GrudgeNoteDB.peers[owner] = {
---   name  = "First-Second",   -- character that last sent this list (shown in the UI)
+--   name  = "First-Second",   -- the owner's character that last sent this list (shown in the UI);
+--                               for a relayed copy the owner's name the relaying player had
 --   rev   = 17,               -- the owner's list revision this copy matches
 --   btag  = "Name#1234",      -- Battle.net friends only: who to look for when pruning
 --   via   = { guild = true }, -- channels we got it through ("guild", "friends"); none left = copy deleted
 --   seen  = <server time>,
+--   relayed = true,           -- last update came from another player, not the owner (Sync.lua)
+--   tagHash = "0a1b...",      -- hash of the owner's BattleTag, from their hello (relaying)
 --   marks = { [lower key] = { key = "First-Second", kind = "toxic" } },
 -- }
 --
@@ -47,6 +50,13 @@ function Peers.Count()
     return n
 end
 
+-- The copy's marks as entries { key, kind }, for passing the whole copy on
+function Peers.Entries(copy)
+    local list = {}
+    for _, m in pairs(copy.marks) do list[#list + 1] = { key = m.key, kind = m.kind } end
+    return list
+end
+
 function Peers.CountMarks(copy)
     local n = 0
     for _ in pairs(copy.marks) do n = n + 1 end
@@ -57,9 +67,10 @@ end
 --   entries: { { key, kind } } (kind nil = removed)
 --   full:    the entries are the whole list, replace the copy
 --   since:   (not full) the revision the changes start from
---   btag:    optional BattleTag of the sender (Battle.net friends)
+--   btag:    optional BattleTag of the owner (Battle.net friends)
+--   relayed: the list came from another player passing it on, not from the owner
 -- Returns false when the changes don't connect to our copy: the caller should ask again.
-function Peers.Apply(owner, name, channel, rev, since, full, entries, btag)
+function Peers.Apply(owner, name, channel, rev, since, full, entries, btag, relayed)
     local copy = All()[owner]
     if not full then
         if not copy or copy.rev < since then return false end
@@ -74,6 +85,7 @@ function Peers.Apply(owner, name, channel, rev, since, full, entries, btag)
         copy.marks[e.key:lower()] = e.kind and { key = e.key, kind = e.kind } or nil
     end
     copy.rev, copy.name, copy.seen = rev, name, Now()
+    copy.relayed = relayed or nil
     if btag then copy.btag = btag end
     copy.via[channel] = true
     if Peers.CountMarks(copy) > MAX_MARKS then All()[owner] = nil end
